@@ -3932,7 +3932,7 @@ var FOUI = (function () {
   if (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator) {
     addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function (e) { console.warn('offline cache', e); }); });
     /* the saved copy opens instantly; when a newer Folio has been downloaded in the background, offer it */
-    window.FOLIO_BUILD = 'folio-shell 2026-11-28 23:20 smooth-select';
+    window.FOLIO_BUILD = 'folio-shell 2026-11-29 17:40 smooth-pen';
     navigator.serviceWorker.addEventListener('message', function (e) {
       var d = e.data || {}; if (d.type !== 'folio-update' || (d.version && d.version === window.FOLIO_BUILD) || document.getElementById('fo-upd')) return;
       var b = document.createElement('button'); b.id = 'fo-upd'; b.type = 'button'; b.textContent = 'New version of Folio ready \u00b7 Tap to reload';
@@ -4568,11 +4568,20 @@ function drawStroke(ctx,st,s){
   if(n===1){ctx.beginPath();ctx.arc(p[0]/10*s,p[1]/10*s,strokeWidthAt(st,p[2])*s/2,0,7);ctx.fill();ctx.restore();return}
   if(n===2){ctx.lineWidth=strokeWidthAt(st,p[2])*s;ctx.beginPath();ctx.moveTo(p[0]/10*s,p[1]/10*s);ctx.lineTo(p[3]/10*s,p[4]/10*s);ctx.stroke();ctx.restore();return}
   const X=i=>p[i*3]/10*s,Y=i=>p[i*3+1]/10*s;
-  /* one path per run of equal pressure instead of one per segment: same look, far fewer draw calls */
-  let px=X(0),py=Y(0),cw=-1;
-  for(let i=1;i<n-1;i++){const w=strokeWidthAt(st,p[i*3+2])*s;if(w!==cw){if(cw>=0)ctx.stroke();ctx.lineWidth=cw=w;ctx.beginPath();ctx.moveTo(px,py)}
-    const mx=(X(i)+X(i+1))/2,my=(Y(i)+Y(i+1))/2;ctx.quadraticCurveTo(X(i),Y(i),mx,my);px=mx;py=my}
-  const wl=strokeWidthAt(st,p[(n-1)*3+2])*s;if(wl!==cw){if(cw>=0)ctx.stroke();ctx.lineWidth=wl;ctx.beginPath();ctx.moveTo(px,py)}ctx.lineTo(X(n-1),Y(n-1));ctx.stroke();ctx.restore()}
+  if(st.tip==='ball'){/* ballpen: one even width, so the whole stroke is one smooth path */
+    ctx.lineWidth=strokeWidthAt(st,5)*s;ctx.beginPath();ctx.moveTo(X(0),Y(0));
+    for(let i=1;i<n-1;i++)ctx.quadraticCurveTo(X(i),Y(i),(X(i)+X(i+1))/2,(Y(i)+Y(i+1))/2);ctx.lineTo(X(n-1),Y(n-1));ctx.stroke();ctx.restore();return}
+  /* pressure pen (Nov 29): the width now changes gradually along each curve instead of in steps, one per pressure level.
+     Pieces are only split where the width really changes, so a stroke is still a handful of paths. */
+  const W=i=>strokeWidthAt(st,p[i*3+2])*s,qb=(a,c,b,t)=>(1-t)*(1-t)*a+2*(1-t)*t*c+t*t*b;let cw=-1;
+  const seg=(x0,y0,cx,cy,x1,y1,wa,wb)=>{const tl=Math.max(.25,Math.min(wa,wb)*.04),dw=Math.abs(wb-wa),k=dw<=tl?1:Math.min(8,Math.ceil(dw/tl));
+    for(let j=0;j<k;j++){const t0=j/k,t1=(j+1)/k,wm=wa+(wb-wa)*(t0+t1)/2,bx=qb(x0,cx,x1,t0),by=qb(y0,cy,y1,t0);
+      if(cw<0||Math.abs(wm-cw)>tl*.5){if(cw>=0)ctx.stroke();ctx.lineWidth=cw=wm;ctx.beginPath();ctx.moveTo(bx,by)}
+      if(k===1)ctx.quadraticCurveTo(cx,cy,x1,y1);
+      else{const h=(t1-t0)/2,dx=2*(1-t0)*(cx-x0)+2*t0*(x1-cx),dy=2*(1-t0)*(cy-y0)+2*t0*(y1-cy);ctx.quadraticCurveTo(bx+h*dx,by+h*dy,qb(x0,cx,x1,t1),qb(y0,cy,y1,t1))}}};
+  let px=X(0),py=Y(0),pw=W(0);
+  for(let i=1;i<n-1;i++){const mx=(X(i)+X(i+1))/2,my=(Y(i)+Y(i+1))/2,mw=(W(i)+W(i+1))/2;seg(px,py,X(i),Y(i),mx,my,pw,mw);px=mx;py=my;pw=mw}
+  seg(px,py,(px+X(n-1))/2,(py+Y(n-1))/2,X(n-1),Y(n-1),pw,W(n-1));ctx.stroke();ctx.restore()}
 function drawShape(ctx,st,s){const [x1,y1,x2,y2]=st.a.map(v=>v/10*s);ctx.save();ctx.strokeStyle=st.c;ctx.lineWidth=st.w*s;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
   if(st.k==='rect')ctx.rect(Math.min(x1,x2),Math.min(y1,y2),Math.abs(x2-x1),Math.abs(y2-y1));
   else if(st.k==='ellipse')ctx.ellipse((x1+x2)/2,(y1+y2)/2,Math.abs(x2-x1)/2||.5,Math.abs(y2-y1)/2||.5,0,0,Math.PI*2);
@@ -4765,7 +4774,7 @@ function renderTools(){const T=E.toolsEl;T.innerHTML='';const ro=E.readOnly;
   if(t==='pen'){const tp=p.tip==='ball'?'ball':'press';
     R.append(h('div',{class:'seg'},...[['ball','Ballpen','Even line, like a ballpoint: the same width however hard you press'],['press','Pressure','Line gets thicker the harder you press (Apple Pencil)']].map(([k,l,tip])=>h('button',{class:'btn'+(tp===k?' on':''),'aria-pressed':tp===k?'true':'false',title:tip,onclick:()=>{p.tip=k;saveToolPrefs();renderTools()}},l))))}
   if(t==='pen'){const pm=p.m==='free'?'free':'auto',sn=p.snap!==false;
-    R.append(h('div',{class:'seg'},...[['auto','Auto','A long, nearly level line (an underline or a cross-out) straightens itself when you lift, and on a PDF snaps to exactly the words. Handwriting is never changed'],['free','Freehand','Lines stay exactly as you draw them (hold still at the end to straighten one)']].map(([k,l,tip])=>h('button',{class:'btn'+(pm===k?' on':''),'aria-pressed':pm===k?'true':'false',title:tip,onclick:()=>{p.m=k;saveToolPrefs();renderTools()}},l))));
+    R.append(h('div',{class:'seg'},...[['auto','Auto','A long, nearly level line (an underline or a cross-out) straightens itself when you lift, and on a PDF snaps to exactly the words. A circle or oval you draw becomes a clean one (undo once to get yours back). Handwriting is never changed'],['free','Freehand','Lines and circles stay as you draw them (hold the Pencil still at the end to straighten a line or round off a circle)']].map(([k,l,tip])=>h('button',{class:'btn'+(pm===k?' on':''),'aria-pressed':pm===k?'true':'false',title:tip,onclick:()=>{p.m=k;saveToolPrefs();renderTools()}},l))));
     if(pm==='auto')R.append(h('button',{class:'btn'+(sn?' on':''),'aria-pressed':sn?'true':'false',title:'On a PDF, a line under words becomes a clean underline of exactly those words; a line through them becomes a clean strikethrough',onclick:()=>{p.snap=!sn;saveToolPrefs();renderTools()}},'Snap to text'))}
   if(t==='hl'){for(const w of HL_SIZES)R.append(sizeBtn(w,p,w/2.2));const hk=hlMode(p),sn=p.snap!==false;
     R.append(h('div',{class:'seg'},...[['auto','Auto','A roughly straight stroke straightens itself when you lift, and on a PDF it snaps cleanly to the words under it. Curves and circles stay as drawn'],['free','Freehand','Left exactly as you draw it (smoothed)'],['line','Straight','Always a straight line, snapped level to the line of text']].map(([k,l,tip])=>h('button',{class:'btn'+(hk===k?' on':''),'aria-pressed':hk===k?'true':'false',title:tip,onclick:()=>{p.m=k;saveToolPrefs();renderTools()}},l))));
@@ -5024,8 +5033,9 @@ function penSnapText(lines,st){const p=st.p,y=(p[1]+p[4])/20,a=Math.min(p[0],p[3
   if(!best)return null;const ws=best.words.filter(w=>{const ov=Math.min(w.x1,b)-Math.max(w.x0,a),ww=w.x1-w.x0;return ov>=Math.min(ww*.4,ww-.01)||ov>=6});if(!ws.length)return null;
   const S=best.size,yy=kind==='u'?best.base+Math.max(.1*S,1)+st.w*.5:best.base-.3*S,pr=p[2],Y=Math.round(yy*10);
   return[Math.round(ws[0].x0*10),Y,pr,Math.round(ws[ws.length-1].x1*10),Y,pr]}
-function penTidy(pv,pg,st){const pp=E.tp.pen||{};if(pp.m==='free')return[st];const n=st.p.length/3;if(n<2)return[st];
-  const g=hlGeom(st.p);if(g.ang>12)return[st];if(n>2&&!(g.ch>=40&&g.dev<=Math.max(st.w*1.6,3.5,g.ch*.04)))return[st];/* judged by sideways wander, not path length: raw Pencil tremor inflates length */if(n===2&&g.ch<40)return[st];
+function penTidy(pv,pg,st,P0){const pp=E.tp.pen||{};if(P0&&P0.frozen)return[st];if(pp.m==='free')return[st];const n=st.p.length/3;if(n<2)return[st];
+  const g=hlGeom(st.p);/* judged by sideways wander, not path length: raw Pencil tremor inflates length */
+  if(g.ang>12||(n>2&&!(g.ch>=40&&g.dev<=Math.max(st.w*1.6,3.5,g.ch*.04)))||(n===2&&g.ch<40)){const q=penEllipse(st,pv.s,false);if(q){st.p=q;st.fit='ellipse'}return[st]}
   if(n>2){let t=0;for(let i=0;i<n;i++)t+=st.p[i*3+2];const pr=Math.round(t/n),q=st.p;st.p=[q[0],q[1],pr,q[(n-1)*3],q[(n-1)*3+1],pr]}/* auto-straighten */
   hlSnap(st.p);
   if(pp.snap!==false&&pg&&pg.kind==='pdf'){const lines=hlWordsNow(pg);
@@ -5046,10 +5056,12 @@ function darkPaper(pv){const pg=pv&&E.pages.get(pv.id);return !!pg&&pg.paper==='
 /* One Euro filter (Casiez et al. 2012) in screen pixels: steadies slow, shaky movement and lets fast movement through with
    almost no lag. Only for the highlighter; the raw Pencil point is always drawn at the tip, so the ink stays under the nib. */
 const HL_OE={min:3,beta:.02,d:8};
+/* the pen gets a lighter touch: it only steadies slow, shaky movement (where lines looked wobbly); fast writing passes through */
+const PEN_OE={min:4.5,beta:.04,d:8};
 const oeA=(fc,dt)=>1/(1+1/(2*Math.PI*fc)/dt);
-function oeStep(F,x,y,t){if(!F.on){Object.assign(F,{on:true,t,x,y,px:x,py:y,vx:0,vy:0});return[x,y]}
-  const dt=Math.max(.004,(t-F.t)/1000);F.t=t;const ad=oeA(HL_OE.d,dt);F.vx+=ad*((x-F.px)/dt-F.vx);F.vy+=ad*((y-F.py)/dt-F.vy);F.px=x;F.py=y;
-  const a=oeA(HL_OE.min+HL_OE.beta*Math.hypot(F.vx,F.vy),dt);F.x+=a*(x-F.x);F.y+=a*(y-F.y);return[F.x,F.y]}
+function oeStep(F,x,y,t,O=HL_OE){if(!F.on){Object.assign(F,{on:true,t,x,y,px:x,py:y,vx:0,vy:0});return[x,y]}
+  const dt=Math.max(.004,(t-F.t)/1000);F.t=t;const ad=oeA(O.d,dt);F.vx+=ad*((x-F.px)/dt-F.vx);F.vy+=ad*((y-F.py)/dt-F.vy);F.px=x;F.py=y;
+  const a=oeA(O.min+O.beta*Math.hypot(F.vx,F.vy),dt);F.x+=a*(x-F.x);F.y+=a*(y-F.y);return[F.x,F.y]}
 /* snap a straight highlight level (or upright) when it is within 7 degrees: lines of text are level */
 function hlSnap(p){const dx=p[3]-p[0],dy=p[4]-p[1];if(!dx&&!dy)return;const a=Math.atan2(Math.abs(dy),Math.abs(dx))*180/Math.PI;if(a<7)p[4]=p[1];else if(a>83)p[3]=p[0]}
 /* live highlighter: painted whole once per frame (rAF) with the same shape the page keeps. The live canvas holds opaque ink
@@ -5066,6 +5078,59 @@ function hlMove(P0,pv,ev,x,y){const p=P0.st.p;P0.rx=x;P0.ry=y;
   if(Math.hypot(fx-p[n-3]/10,fy-p[n-2]/10)>=Math.max(.35,1.1/pv.s))p.push(Math.round(fx*10),Math.round(fy*10),5);/* about one point per screen pixel */
   if(Math.hypot(x-P0.sx,y-P0.sy)>2.5){clearTimeout(P0.still);P0.still=setTimeout(()=>straighten(),600);P0.sx=x;P0.sy=y}/* hold still to straighten */
   P0.tail=[Math.round(x*10),Math.round(y*10),5]}
+/* ---------- pen (Nov 29): smoothed input, painted once per frame, ink right under the nib ----------
+   Points go through the One Euro filter (PEN_OE). The live stroke is repainted whole once per frame with exactly the curve the
+   page keeps, plus a short tail to the raw nib point and Chrome's predicted points, so nothing lags or changes on lift. */
+function penFrame(P0){if(!P0.raf)P0.raf=requestAnimationFrame(()=>{P0.raf=0;if(E.ptr===P0)penPaint(P0)})}
+function penPaint(P0){const pv=P0.pv,st=P0.st;if(!pv.live.width)return;const c=pv.live.getContext('2d'),s=pv.s*pv.dpr;
+  const T=!P0.straight&&!P0.frozen&&P0.tail&&P0.tail.length?Object.assign({},st,{p:st.p.concat(P0.tail)}):st;
+  const b=strokeBox(T),m=st.w*.65+3,r=[Math.floor((b[0]-m)*s),Math.floor((b[1]-m)*s),Math.ceil((b[2]+m)*s),Math.ceil((b[3]+m)*s)];
+  c.setTransform(1,0,0,1,0,0);const L=P0.lr;if(L)c.clearRect(L[0],L[1],L[2]-L[0],L[3]-L[1]);else c.clearRect(0,0,pv.live.width,pv.live.height);
+  P0.lr=r;drawStroke(c,T,s)}
+function penMove(P0,pv,ev,x,y){const p=P0.st.p;P0.rx=x;P0.ry=y;
+  if(ev.pointerType==='pen')P0.pr=P0.pr*.55+clamp(ev.pressure||.5,0,1)*9*.45;/* smoothed pressure */const pr=ev.pointerType==='pen'?Math.round(P0.pr):5;
+  const q=oeStep(P0.f,x*pv.s,y*pv.s,ev.timeStamp||performance.now(),PEN_OE),fx=q[0]/pv.s,fy=q[1]/pv.s,n=p.length;
+  if(Math.hypot(fx-p[n-3]/10,fy-p[n-2]/10)>=Math.max(.3,.8/pv.s))p.push(Math.round(fx*10),Math.round(fy*10),pr);
+  /* hold still to straighten a line or round off a circle. The old check only reset the timer on jumps over 2.5 units per
+     sample, so a slow, steady stroke counted as "still" and could straighten itself mid-stroke. */
+  if(Math.hypot(x-P0.sx,y-P0.sy)*pv.s>3){clearTimeout(P0.still);P0.still=setTimeout(()=>straighten(),600);P0.sx=x;P0.sy=y}
+  P0.tail=[Math.round(x*10),Math.round(y*10),pr];P0.lx=x;P0.ly=y}
+/* Goodnotes-style circles: a hand-drawn circle or oval becomes a clean one. On lift (Auto mode) only for loops at least
+   ~44 px across on screen, so handwriting (an "o") is left alone; holding the Pencil still at the end does it at any size.
+   The result is an ordinary pen stroke (points along the ellipse), so erasing, lasso, undo and export work as before. */
+function solve4(A,b){const M=A.map((r,i)=>r.concat(b[i])),n=4;
+  for(let c=0;c<n;c++){let pi=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[pi][c]))pi=r;if(Math.abs(M[pi][c])<1e-12)return null;[M[c],M[pi]]=[M[pi],M[c]];
+    for(let r=0;r<n;r++)if(r!==c){const f=M[r][c]/M[c][c];for(let k=c;k<=n;k++)M[r][k]-=f*M[c][k]}}
+  return M.map((r,i)=>r[n]/r[i])}
+function penEllipse(st,sc,hold){const p=st.p,n=p.length/3;if(n<12)return null;
+  let L=0;const cum=[0];for(let i=1;i<n;i++){L+=Math.hypot(p[i*3]-p[i*3-3],p[i*3+1]-p[i*3-2])/10;cum.push(L)}if(L*sc<(hold?50:110))return null;
+  const M=120,R=[];let j=0;/* evenly spaced along the path, so slow parts don't weigh more */
+  for(let k=0;k<M;k++){const d=L*k/(M-1);while(j<n-2&&cum[j+1]<d)j++;const g=cum[j+1]-cum[j],t=g>0?Math.min(1,Math.max(0,(d-cum[j])/g)):0;
+    R.push([(p[j*3]+(p[j*3+3]-p[j*3])*t)/10,(p[j*3+1]+(p[j*3+4]-p[j*3+1])*t)/10])}
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const [x,y] of R){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  const bx=(x0+x1)/2,by=(y0+y1)/2,ang=[0];let W=0,pa=Math.atan2(R[0][1]-by,R[0][0]-bx);
+  for(let k=1;k<M;k++){const a=Math.atan2(R[k][1]-by,R[k][0]-bx);let d=a-pa;if(d>Math.PI)d-=2*Math.PI;else if(d<-Math.PI)d+=2*Math.PI;W+=d;ang.push(W);pa=a}
+  const dir=W<0?-1:1,aw=Math.abs(W);if(aw<(hold?4.9:5.2)||aw>8.1)return null;/* about 300 to 460 degrees: closed once, maybe a little overlap */
+  let back=0;for(let k=1;k<M;k++)if((ang[k]-ang[k-1])*dir<-.02)back++;if(back>M*.1)return null;/* goes round one way, not a squiggle */
+  let F=R;if(aw>2*Math.PI){const k=ang.findIndex(v=>Math.abs(v)>=2*Math.PI);if(k>0)F=R.slice(0,k+1)}/* fit one turn only */
+  let mx=0,my=0;for(const [x,y] of F){mx+=x;my+=y}mx/=F.length;my/=F.length;let sxx=0,syy=0,sxy=0;
+  for(const [x,y] of F){const dx=x-mx,dy=y-my;sxx+=dx*dx;syy+=dy*dy;sxy+=dx*dy}
+  let th=.5*Math.atan2(2*sxy,sxx-syy);const co=Math.cos(th),si=Math.sin(th),z=Math.sqrt((sxx+syy)/F.length)||1;
+  /* algebraic fit A·u² + B·v² + C·u + D·v = 1 in the oval's own axes: copes with a gap or an overlap where the ends meet */
+  const N=[[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]],Bv=[0,0,0,0];
+  for(const [x,y] of F){const dx=(x-mx)/z,dy=(y-my)/z,u=dx*co+dy*si,v=-dx*si+dy*co,r=[u*u,v*v,u,v];for(let a=0;a<4;a++){Bv[a]+=r[a];for(let b=0;b<4;b++)N[a][b]+=r[a]*r[b]}}
+  const S=solve4(N,Bv);if(!S)return null;const [A,B,C,D]=S;if(!(A>0&&B>0))return null;const K=1+C*C/(4*A)+D*D/(4*B);if(!(K>0))return null;
+  let a=Math.sqrt(K/A)*z,b=Math.sqrt(K/B)*z;const u0=-C/(2*A)*z,v0=-D/(2*B)*z,cx=mx+u0*co-v0*si,cy=my+u0*si+v0*co;
+  let se=0,me=0;for(const [x,y] of F){const dx=x-cx,dy=y-cy,u=dx*co+dy*si,v=-dx*si+dy*co,e=Math.abs(Math.hypot(u/a,v/b)-1);se+=e;if(e>me)me=e}se/=F.length;
+  if(se>(hold?.12:.085)||me>(hold?.3:.2))return null;
+  const big=Math.max(a,b)*2*sc,small=Math.min(a,b)*2*sc;if(big<(hold?20:44)||small<(hold?8:16)||Math.min(a,b)/Math.max(a,b)<.18)return null;
+  if(Math.min(a,b)/Math.max(a,b)>=.85){a=b=(a+b)/2}/* nearly round: a true circle */
+  else{const dg=th*180/Math.PI,q=Math.round(dg/90)*90;if(Math.abs(dg-q)<=8)th=q*Math.PI/180}/* nearly level (or upright): level */
+  const c2=Math.cos(th),s2=Math.sin(th),dx0=R[0][0]-cx,dy0=R[0][1]-cy,f0=Math.atan2((-dx0*s2+dy0*c2)/b,(dx0*c2+dy0*s2)/a);
+  const per=Math.PI*(3*(a+b)-Math.sqrt((3*a+b)*(a+3*b))),m=Math.max(48,Math.min(360,Math.round(per/2.5)));
+  let pr=0;for(let i=0;i<n;i++)pr+=p[i*3+2];pr=Math.round(pr/n);const out=[];
+  for(let k=0;k<=m;k++){const f=f0+dir*2*Math.PI*k/m,u=a*Math.cos(f),v=b*Math.sin(f);out.push(Math.round((cx+u*c2-v*s2)*10),Math.round((cy+u*s2+v*c2)*10),pr)}
+  return out}
 /* ---------- drawing ---------- */
 const TAP_TOOLS=new Set(['text','note','stamp','sign']);
 function down(e,pv){if(E.readOnly||!pv.rendered)return;if(e.button>0&&!(e.pointerType==='pen'&&e.button===5))return;
@@ -5084,7 +5149,7 @@ function down(e,pv){if(E.readOnly||!pv.rendered)return;if(e.button>0&&!(e.pointe
   ensureLive(pv);E.ptr={id:e.pointerId,type:e.pointerType,pv,t,x0:x,y0:y,lx:x,ly:y,last:Date.now(),t0:Date.now(),pr:pr};if(t==='hl'){pv.live.style.opacity=String(HL_A);pv.live.style.mixBlendMode=darkPaper(pv)?'':'multiply'}
   if(t==='hl'){const P0=E.ptr;P0.st={t,c:p.c,w:p.w,p:[Math.round(x*10),Math.round(y*10),5]};P0.f={};oeStep(P0.f,x*pv.s,y*pv.s,e.timeStamp||performance.now());P0.sx=x;P0.sy=y;P0.rx=x;P0.ry=y;P0.tail=null;
     if(hlMode(p)==='line'){P0.straight=true;P0.st.p.push(P0.st.p[0],P0.st.p[1],5)}else P0.still=setTimeout(()=>straighten(),600);hlPaint(P0);if(p.snap!==false)hlWordsLoad(E.pages.get(pv.id))}
-  else if(t==='pen'){E.ptr.st={t,c:p.c,w:p.w,p:[Math.round(x*10),Math.round(y*10),pr]};if(p.tip==='ball')E.ptr.st.tip='ball';E.ptr.still=setTimeout(()=>straighten(),600);liveSeg(pv,E.ptr.st);if(p.m!=='free'&&p.snap!==false){const g=E.pages.get(pv.id);if(g&&g.kind==='pdf')hlWordsLoad(g)}}
+  else if(t==='pen'){const P0=E.ptr;P0.st={t,c:p.c,w:p.w,p:[Math.round(x*10),Math.round(y*10),pr]};if(p.tip==='ball')P0.st.tip='ball';P0.f={};oeStep(P0.f,x*pv.s,y*pv.s,e.timeStamp||performance.now(),PEN_OE);P0.sx=x;P0.sy=y;P0.rx=x;P0.ry=y;P0.tail=null;P0.still=setTimeout(()=>straighten(),600);penPaint(P0);if(p.m!=='free'&&p.snap!==false){const g=E.pages.get(pv.id);if(g&&g.kind==='pdf')hlWordsLoad(g)}}
   else if(t==='eraser'){E.ptr.erased=false;erase(pv,x,y)}
   else if(t==='lasso'){if(E.sel&&E.sel.pid===pv.id&&inBox(E.sel.box,x,y)){pushUndo(pv.id);pg.strokes=pg.strokes.map((st,i)=>E.sel.strokes.has(i)?clone(st):st);E.ptr.moving=true;E.ptr.sprite=selSprite(pv)}else{clearSel();E.ptr.poly=[x,y]}}
   else if(t==='shape'){E.ptr.shape={t:'shape',k:p.k,c:p.c,w:p.w,a:[x,y,x,y].map(v=>Math.round(v*10))}}
@@ -5105,10 +5170,8 @@ function move(e,pv){const P0=E.ptr;if(!P0){if(e.pointerType==='pen'&&!e.buttons)
   const rect=pv.el.getBoundingClientRect();/* one layout read per event, not one per coalesced Pencil sample */
   for(const ev of evs.length?evs:[e]){const [x,y]=toL(ev,pv,rect);
     if(P0.st&&P0.st.t==='hl'){hlMove(P0,pv,ev,x,y)}
-    else if(P0.st){if(P0.straight){const p=P0.st.p;p[3]=Math.round(x*10);p[4]=Math.round(y*10);clearLive(pv);liveSeg(pv,P0.st,true);continue}
-      const d=Math.hypot(x-P0.lx,y-P0.ly);if(d<.6)continue;if(d>2.5){clearTimeout(P0.still);P0.still=setTimeout(()=>straighten(),600)}
-      let pr=5;if(ev.pointerType==='pen'){P0.pr=P0.pr*.55+clamp(ev.pressure||.5,0,1)*9*.45;pr=Math.round(P0.pr)}/* smoothed pressure: no sudden steps in line width */
-      P0.st.p.push(Math.round(x*10),Math.round(y*10),pr);P0.lx=x;P0.ly=y;liveSeg(pv,P0.st)}
+    else if(P0.st){if(P0.frozen)continue;/* already turned into a clean circle */if(P0.straight){const p=P0.st.p;p[3]=Math.round(x*10);p[4]=Math.round(y*10);clearLive(pv);liveSeg(pv,P0.st,true);continue}
+      penMove(P0,pv,ev,x,y)}
     else if(P0.t==='eraser'){erase(pv,x,y)}
     else if(P0.poly){P0.poly.push(x,y);drawLasso(pv,P0.poly)}
     else if(P0.moving){const dx=x-P0.lx,dy=y-P0.ly;P0.lx=x;P0.ly=y;moveSel(pv,dx,dy)}
@@ -5117,19 +5180,21 @@ function move(e,pv){const P0=E.ptr;if(!P0){if(e.pointerType==='pen'&&!e.buttons)
     else if(P0.tape){P0.tape[2]=x;P0.tape[3]=y;clearLive(pv);const g=tapeGeom(P0.tape);if(g){const c=pv.live.getContext('2d');c.save();c.globalAlpha=.85;drawTape(c,g,pv.s*pv.dpr);c.restore()}}
     else if(P0.box){P0.box[2]=x;P0.box[3]=y;clearLive(pv);const c=pv.live.getContext('2d'),s=pv.s*pv.dpr,b=normBox(P0.box);c.save();c.fillStyle=P0.t==='redact'?'rgba(0,0,0,.85)':'rgba(255,255,255,.92)';c.strokeStyle='#2E55E6';c.lineWidth=1.5*pv.dpr;c.setLineDash([5*pv.dpr,4*pv.dpr]);
       c.fillRect(b[0]*s,b[1]*s,b[2]*s,b[3]*s);c.strokeRect(b[0]*s,b[1]*s,b[2]*s,b[3]*s);c.restore()}}
-  if(P0.st&&P0.st.t==='hl'){/* where the Pencil is about to be (Chrome/Edge): drawn live only, never saved, cuts the felt lag */
+  if(P0.st&&(P0.st.t==='hl'||P0.st.t==='pen')&&!P0.frozen){/* where the Pencil is about to be (Chrome/Edge): drawn live only, never saved, cuts the felt lag */
     if(!P0.straight&&P0.tail&&e.getPredictedEvents){const pe=e.getPredictedEvents(),q=pe&&pe.length?pe[pe.length-1]:null;
-      if(q){const [qx,qy]=toL(q,pv,rect);if(Math.hypot(qx-P0.rx,qy-P0.ry)*pv.s<16)P0.tail.push(Math.round(qx*10),Math.round(qy*10),5)}}
-    hlFrame(P0)}}
+      if(q){const [qx,qy]=toL(q,pv,rect);if(Math.hypot(qx-P0.rx,qy-P0.ry)*pv.s<16)P0.tail.push(Math.round(qx*10),Math.round(qy*10),P0.tail[2])}}
+    if(P0.st.t==='hl')hlFrame(P0);else if(!P0.straight)penFrame(P0)}}
 const normBox=b=>[Math.min(b[0],b[2]),Math.min(b[1],b[3]),Math.abs(b[2]-b[0]),Math.abs(b[3]-b[1])];
 function up(e,pv,cancel){if(E.tap&&E.tap.id===e.pointerId){const T=E.tap;E.tap=null;try{T.pv.cap.releasePointerCapture(e.pointerId)}catch(_){}
     if(!cancel&&Math.hypot(e.clientX-T.x,e.clientY-T.y)<12&&T.pv.rendered){const [x,y]=clientToL(T.pv,T.x,T.y);if(T.peek){peekAt(T.pv,x,y);return}hideFloat();closePop();tapAction(T.pv,x,y,T.x,T.y,effTool())}return}
   const P0=E.ptr;if(!P0||P0.id!==e.pointerId)return;pv=P0.pv;E.ptr=null;clearTimeout(P0.still);renderSkipped();if(P0.raf){cancelAnimationFrame(P0.raf);P0.raf=0}
-  if(P0.st&&P0.st.t==='hl'&&!P0.straight&&P0.rx!=null){const p=P0.st.p,n=p.length,ex=Math.round(P0.rx*10),ey=Math.round(P0.ry*10);if(Math.hypot(ex-p[n-3],ey-p[n-2])>=2)p.push(ex,ey,5)}/* end where the nib lifted */const pg=E.pages.get(pv.id);if(P0.type==='pen')E.penAt=Date.now();
+  if(P0.st&&(P0.st.t==='hl'||P0.st.t==='pen')&&!P0.straight&&!P0.frozen&&P0.rx!=null){const p=P0.st.p,n=p.length,ex=Math.round(P0.rx*10),ey=Math.round(P0.ry*10);if(Math.hypot(ex-p[n-3],ey-p[n-2])>=2)p.push(ex,ey,P0.st.t==='pen'?p[n-1]:5)}/* end where the nib lifted */const pg=E.pages.get(pv.id);if(P0.type==='pen')E.penAt=Date.now();
   if(cancel&&((P0.st&&P0.st.p.length>=6)||(P0.shape)))cancel=false;/* the browser cancelled the pointer: keep the stroke instead of losing it */
   resetLiveStyle(pv);
   if(P0.st&&!cancel&&isTapStroke(P0,pv)&&peekAt(pv,P0.x0,P0.y0,true)){clearLive(pv)}/* a Pencil tap on covered tape peels it back instead of leaving a dot */
-  else if(P0.st&&!cancel){pushUndo(pv.id);const L=P0.st.t==='hl'?hlTidy(pv,pg,P0.st,P0):P0.st.t==='pen'?penTidy(pv,pg,P0.st):[P0.st];(pg.strokes=pg.strokes||[]).push(...L);clearLive(pv);if(E.sel)drawInk(pv);
+  else if(P0.st&&!cancel){pushUndo(pv.id);const raw=P0.raw||P0.st.p.slice(),L=P0.st.t==='hl'?hlTidy(pv,pg,P0.st,P0):P0.st.t==='pen'?penTidy(pv,pg,P0.st,P0):[P0.st];
+    if(P0.st.fit==='ellipse'){const rs=Object.assign({},P0.st,{p:raw});delete rs.fit;(pg.strokes=pg.strokes||[]).push(rs);pushUndo(pv.id);pg.strokes.pop()}/* the first undo gives back the circle as drawn */
+    (pg.strokes=pg.strokes||[]).push(...L);clearLive(pv);if(E.sel)drawInk(pv);
     else if(P0.st.t==='hl'){let u=null,w=0;for(const q of L){const r=strokeBoxC(q);w=Math.max(w,q.w);u=u?[Math.min(u[0],r[0]),Math.min(u[1],r[1]),Math.max(u[2],r[2]),Math.max(u[3],r[3])]:r.slice()}drawInkRegion(pv,u,w/2+2)}else if(pv.ink.width)for(const q of L)drawStroke(pv.ink.getContext('2d'),q,pv.s*pv.dpr);markDirty(pv.id)}
   else if(P0.t==='eraser'){if(P0.erased)markDirty(pv.id);eraserCursor(pv,null)}
   else if(P0.poly){finishLasso(pv,P0.poly)}
@@ -5293,7 +5358,7 @@ function liveSeg(pv,st,full){const c=pv.live.getContext('2d');const s=pv.s*pv.dp
     c.moveTo(k===1?X(0):(X(k-1)+X(k))/2,k===1?Y(0):(Y(k-1)+Y(k))/2);c.quadraticCurveTo(X(k),Y(k),(X(k)+X(k+1))/2,(Y(k)+Y(k+1))/2);c.stroke()}c.restore()}
 function straighten(){const P0=E.ptr;if(!P0||!P0.st||P0.st.t!=='pen'&&P0.st.t!=='hl')return;const p=P0.st.p;const n=p.length/3;if(n<4)return;
   let len=0;for(let i=3;i<p.length;i+=3)len+=Math.hypot(p[i]-p[i-3],p[i+1]-p[i-2]);const chord=Math.hypot(p[p.length-3]-p[0],p[p.length-2]-p[1]);
-  if(chord<150||chord/len<.86)return;const pr=p[p.length-1];P0.st.p=[p[0],p[1],pr,p[p.length-3],p[p.length-2],pr];P0.straight=true;
+  if(chord<150||chord/len<.86){if(P0.st.t==='pen'){const q=penEllipse(P0.st,P0.pv.s,true);if(q){P0.raw=p.slice();P0.st.p=q;P0.st.fit='ellipse';P0.frozen=true;P0.tail=null;clearLive(P0.pv);P0.lr=null;liveSeg(P0.pv,P0.st,true)}}return}const pr=p[p.length-1];P0.st.p=[p[0],p[1],pr,p[p.length-3],p[p.length-2],pr];P0.straight=true;
   if(P0.st.t==='hl'){const q=P0.st.p;if(P0.rx!=null){q[3]=Math.round(P0.rx*10);q[4]=Math.round(P0.ry*10)}hlSnap(q);P0.tail=null;hlPaint(P0);return}
   clearLive(P0.pv);liveSeg(P0.pv,P0.st,true)}
 
