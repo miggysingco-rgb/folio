@@ -3932,7 +3932,7 @@ var FOUI = (function () {
   if (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator) {
     addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function (e) { console.warn('offline cache', e); }); });
     /* the saved copy opens instantly; when a newer Folio has been downloaded in the background, offer it */
-    window.FOLIO_BUILD = 'folio-shell 2026-11-29 17:40 smooth-pen';
+    window.FOLIO_BUILD = 'folio-shell 2026-11-29 18:40 ipad-select';
     navigator.serviceWorker.addEventListener('message', function (e) {
       var d = e.data || {}; if (d.type !== 'folio-update' || (d.version && d.version === window.FOLIO_BUILD) || document.getElementById('fo-upd')) return;
       var b = document.createElement('button'); b.id = 'fo-upd'; b.type = 'button'; b.textContent = 'New version of Folio ready \u00b7 Tap to reload';
@@ -4857,7 +4857,8 @@ function makeView(id){const el=h('div',{class:'pg',dataset:{id}});const inner=h(
   inner.append(bg,tl,ink,hl,items,live,cap,tape,notes,edl);const label=h('div',{class:'pg-label'});
   const tools=E.readOnly?null:h('div',{class:'pg-tools'},h('button',{class:'ib','aria-label':'Page options',onclick:e=>{e.stopPropagation();pageMenu(e.currentTarget,id)}},ico('more')));
   el.append(skel,inner,label,tools);const pv={id,el,inner,bg,ink,live,tl,hl,tape,items,notes,edl,skel,cap,label,rendered:false,visible:false,token:0};
-  tl.addEventListener('pointerdown',e=>{if(gsDown(e,pv))return;tl.classList.add('selecting');prevRange=null;const off=()=>{tl.classList.remove('selecting');const eoc=$('.endOfContent',tl);if(eoc)tl.append(eoc);removeEventListener('pointerup',off)};addEventListener('pointerup',off)});
+  tl.addEventListener('touchstart',e=>gsTouchStart(e,pv),{passive:false});tl.addEventListener('touchmove',e=>gsTouchMove(e),{passive:false});tl.addEventListener('touchend',e=>gsTouchEnd(e,pv));tl.addEventListener('touchcancel',e=>gsTouchEnd(e,pv));
+  tl.addEventListener('pointerdown',e=>{if(gsDown(e,pv))return;if(e.pointerType==='touch'&&E.tool==='select')return;/* fingers: gsTouchStart */tl.classList.add('selecting');prevRange=null;const off=()=>{tl.classList.remove('selecting');const eoc=$('.endOfContent',tl);if(eoc)tl.append(eoc);removeEventListener('pointerup',off)};addEventListener('pointerup',off)});
   cap.addEventListener('pointerdown',e=>down(e,pv));cap.addEventListener('lostpointercapture',e=>{if(E.ptr&&E.ptr.id===e.pointerId&&!E.ptr.lostOk)setTimeout(()=>{if(E.ptr&&E.ptr.id===e.pointerId)finishPtr(E.ptr)},50)});cap.addEventListener('pointerleave',e=>{if(!E.ptr&&e.pointerType==='pen')clearLive(pv)});
   const noStylusScroll=e=>{if(E.tool!=='select'&&e.cancelable&&[...e.changedTouches].some(t=>t.touchType==='stylus'))e.preventDefault()};cap.addEventListener('touchstart',noStylusScroll,{passive:false});cap.addEventListener('touchmove',noStylusScroll,{passive:false});cap.addEventListener('pointermove',e=>move(e,pv));cap.addEventListener('pointerup',e=>up(e,pv));cap.addEventListener('pointercancel',e=>up(e,pv,true));
   el.addEventListener('pointerdown',e=>{if((E.tool==='select'||E.tool==='edit')&&(e.target===el||e.target===inner||e.target===items||e.target===edl||e.target.classList.contains('bg')||e.target===tl))deselectItem()});
@@ -5302,8 +5303,8 @@ function gestureSetup(sc){
     if(fresh)TT={t:Date.now(),max:0,pos:new Map(),moved:false,ok:!penBusy()};
     if(TT){for(const t of e.changedTouches){if(t.touchType==='stylus'||isPalm(t)||Date.now()-TT.t>160){TT.ok=false}TT.pos.set(t.identifier,[t.clientX,t.clientY])}TT.max=Math.max(TT.max,f.length)}
     if([...e.changedTouches].some(t=>t.touchType==='stylus')){if(PAN&&PAN.raf)cancelAnimationFrame(PAN.raf);PAN=null;stopInertia();return}
-    const onCap=e.target&&e.target.closest&&e.target.closest('.capture');
-    if(f.length===1&&e.touches.length===1&&onCap&&!fingerDraws()&&!penBusy()&&!isPalm(f[0])){panStart(f[0]);return}
+    const onCap=e.target&&e.target.closest&&e.target.closest('.capture'),onTxt=E.tool==='select'&&e.target&&e.target.closest&&e.target.closest('.textLayer');
+    if(f.length===1&&e.touches.length===1&&(onCap&&!fingerDraws()||onTxt&&!GS.on)&&!penBusy()&&!isPalm(f[0])){panStart(f[0]);return}
     if(keepTs)stopInertia();
     if(f.length>=2&&PAN){if(PAN.raf)cancelAnimationFrame(PAN.raf);PAN=null;stopInertia()}
     if(f.length>=2&&!$('.scrim')&&!penBusy()&&!f.some(isPalm)){if(E.ptr&&E.ptr.type==='touch')cancelStroke();E.tap=null;
@@ -5818,14 +5819,56 @@ function gsDown(e,pv){if(e.button!==0||e.pointerType==='touch'||e.detail>=2||E.t
   const sel=getSelection();let anchor=null;if(e.shiftKey&&sel.rangeCount&&!sel.isCollapsed)anchor={node:sel.anchorNode,off:sel.anchorOffset};
   if(!anchor){anchor=gsCaret(pv,e.clientX,e.clientY);const lh=(pv.gsIdx&&pv.gsIdx.lines[0]&&pv.gsIdx.lines[0].h)||12;if(!anchor||anchor.d>lh*3)return false}/* far from any text: leave it to the page */
   e.preventDefault();const tl=pvTextLayer(pv);try{tl.setPointerCapture(e.pointerId)}catch(_){}hideFloat();
-  Object.assign(GS,{on:true,id:e.pointerId,anchor,x:e.clientX,y:e.clientY,raf:0,auto:0,moved:false,tl});
+  Object.assign(GS,{on:true,id:e.pointerId,touch:null,word:null,anchor,x:e.clientX,y:e.clientY,raf:0,auto:0,moved:false,tl});
   if(e.shiftKey)gsUpdate();else sel.removeAllRanges();
   const mv=ev=>{if(ev.pointerId!==GS.id)return;const evs=ev.getCoalescedEvents?ev.getCoalescedEvents():[];const q=evs.length?evs[evs.length-1]:ev;GS.x=q.clientX;GS.y=q.clientY;
     if(!GS.moved&&Math.hypot(GS.x-e.clientX,GS.y-e.clientY)<3)return;GS.moved=true;if(!GS.raf)GS.raf=requestAnimationFrame(gsFrame)};
   const up=ev=>{if(ev.pointerId!==GS.id)return;tl.removeEventListener('pointermove',mv);tl.removeEventListener('pointerup',up);tl.removeEventListener('pointercancel',up);
-    cancelAnimationFrame(GS.raf);GS.raf=0;GS.on=false;if(GS.moved)gsUpdate()};
+    cancelAnimationFrame(GS.raf);GS.raf=0;GS.on=false;if(GS.moved)gsUpdate();else if(e.pointerType==='pen'&&!e.shiftKey)gsTap(pv,e.clientX,e.clientY)};
   tl.addEventListener('pointermove',mv);tl.addEventListener('pointerup',up);tl.addEventListener('pointercancel',up);return true}
-function gsUpdate(){const pv=gsPageAt(GS.x,GS.y);if(!pv)return;const c=gsCaret(pv,GS.x,GS.y);if(!c)return;try{getSelection().setBaseAndExtent(GS.anchor.node,GS.anchor.off,c.node,c.off)}catch(_){}}
+function gsUpdate(){const pv=gsPageAt(GS.x,GS.y);if(!pv)return;let c=gsCaret(pv,GS.x,GS.y);if(!c)return;let a=GS.anchor;
+  if(GS.word){const w=GS.word;if(gsCmp(c,w.s)<0)a=w.e;else{a=w.s;if(gsCmp(c,w.e)<0)c=w.e}}/* started on a word: it stays selected whichever way you drag */
+  try{getSelection().setBaseAndExtent(a.node,a.off,c.node,c.off)}catch(_){}}
+function gsCmp(a,b){if(a.node===b.node)return a.off-b.off;return a.node.compareDocumentPosition(b.node)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1}
+const gsIsW=ch=>/[\p{L}\p{N}_'’\-]/u.test(ch);
+function gsWord(c){const t=c.node.nodeValue||'';let a=c.off,b=c.off;if(a>0&&(a>=t.length||!gsIsW(t[a]))&&gsIsW(t[a-1])){a--;b--}
+  while(a>0&&gsIsW(t[a-1]))a--;while(b<t.length&&gsIsW(t[b]))b++;if(a===b)b=Math.min(t.length,a+1);return{s:{node:c.node,off:a},e:{node:c.node,off:b}}}
+function gsSel(a,b){try{getSelection().setBaseAndExtent(a.node,a.off,b.node,b.off)}catch(_){}}
+/* ---------- iPad (Nov 29) ----------
+   Safari pans the page when the Pencil or a finger drags on the text layer (touch-action can't tell them apart), and the pan
+   cancelled the Pencil's selection straight away: the Select tool felt dead. Pencil touches near text are now held
+   (preventDefault on touchstart), so a Pencil drag selects. Fingers: a drag scrolls with Folio's own scroller (as in the pen
+   tools); press and hold selects the word, keep dragging to extend; drag either end of a selection to adjust it; tap clears;
+   double-tap selects the word, triple-tap the line (Pencil too: Safari reports no click count). */
+const GT={lp:0,id:null,x:0,y:0,pv:null,moved:false,t0:0,n:0,tt:0,tx:0,ty:0};
+const isStylus=t=>t.touchType==='stylus';
+function gsNear(pv,x,y){const c=gsCaret(pv,x,y),lh=(pv.gsIdx&&pv.gsIdx.lines[0]&&pv.gsIdx.lines[0].h)||12;return c&&c.d<=lh*3?c:null}
+function gtCancel(){clearTimeout(GT.lp);GT.lp=0}
+function gsStopPan(){if(PAN){if(PAN.raf)cancelAnimationFrame(PAN.raf);PAN=null}stopInertia()}
+function gsHandleAt(x,y){const sel=getSelection();if(!sel.rangeCount||sel.isCollapsed)return null;const r=sel.getRangeAt(0),R=[...r.getClientRects()].filter(q=>q.width>0&&q.height>0);if(!R.length)return null;
+  const f=R[0],l=R[R.length-1],d=(px,q)=>Math.hypot(x-px,y-Math.max(q.top,Math.min(q.bottom,y)));
+  if(d(l.right,l)<30)return{node:r.startContainer,off:r.startOffset};if(d(f.left,f)<30)return{node:r.endContainer,off:r.endOffset};return null}
+function gsTouchGo(pv,id,x,y,anchor,word){gsStopPan();hideFloat();Object.assign(GS,{on:true,id:null,touch:id,anchor,word:word||null,x,y,sx:x,sy:y,t0:Date.now(),raf:0,auto:0,moved:!!word,tl:pvTextLayer(pv)});if(word)gsSel(word.s,word.e)}
+function gsTouchStart(e,pv){if(E.tool!=='select')return;const ts=[...e.changedTouches];
+  if(ts.some(isStylus)){if(e.cancelable&&(GS.on||ts.some(t=>gsNear(pv,t.clientX,t.clientY))))e.preventDefault();return}/* the Pencil selects (gsDown), the page must not pan */
+  if(e.cancelable)e.preventDefault();/* fingers: no native pan, magnifier or callout; gestureSetup scrolls and pinches */
+  gtCancel();if(GS.on&&GS.touch==null)return;/* the Pencil is selecting: a resting palm does nothing */
+  if(e.touches.length!==1||penBusy()||isPalm(ts[0])){if(GS.on)gsTouchEnd({changedTouches:[{identifier:GS.touch}],type:'touchcancel'},pv);GT.id=null;return}
+  const t=ts[0],x=t.clientX,y=t.clientY,h=gsHandleAt(x,y);if(h){gsTouchGo(pv,t.identifier,x,y,h);return}/* drag an end of the selection */
+  Object.assign(GT,{id:t.identifier,x,y,pv,moved:false,t0:Date.now()});
+  GT.lp=setTimeout(()=>{GT.lp=0;if(GT.moved||GT.id==null)return;const c=gsNear(pv,GT.x,GT.y);if(!c)return;gsTouchGo(pv,GT.id,GT.x,GT.y,null,gsWord(c));GT.id=null},400)}/* press and hold: the word */
+function gsTouchMove(e){if([...e.changedTouches].some(isStylus)){if(GS.on&&e.cancelable)e.preventDefault();return}
+  if(GS.on&&GS.touch!=null){const t=[...e.touches].find(q=>q.identifier===GS.touch);if(!t)return;if(e.cancelable)e.preventDefault();GS.x=t.clientX;GS.y=t.clientY;if(!GS.moved&&Math.hypot(GS.x-GS.sx,GS.y-GS.sy)>6)GS.moved=true;if(GS.moved&&!GS.raf)GS.raf=requestAnimationFrame(gsFrame);return}
+  if(GT.id==null)return;const t=[...e.touches].find(q=>q.identifier===GT.id);if(t&&Math.hypot(t.clientX-GT.x,t.clientY-GT.y)>8){GT.moved=true;gtCancel()}}
+function gsTouchEnd(e,pv){const ids=[...e.changedTouches].map(t=>t.identifier);
+  if(GS.on&&GS.touch!=null&&ids.includes(GS.touch)){cancelAnimationFrame(GS.raf);GS.raf=0;GS.on=false;const tap=!GS.moved&&e.type==='touchend'&&Date.now()-GS.t0<400;if(GS.moved)gsUpdate();GS.touch=null;GS.word=null;if(tap)gsTap(pv,GS.sx,GS.sy);return}/* touched an end of the selection without dragging: a tap */
+  if(GT.id!=null&&ids.includes(GT.id)){const g={...GT};gtCancel();GT.id=null;if(!g.moved&&e.type==='touchend'&&Date.now()-g.t0<400)gsTap(pv,g.x,g.y)}}
+/* taps: one clears the selection, two select the word, three the line */
+function gsTap(pv,x,y){const now=Date.now();GT.n=now-GT.tt<380&&Math.hypot(x-GT.tx,y-GT.ty)<24?GT.n+1:1;GT.tt=now;GT.tx=x;GT.ty=y;
+  const c=gsNear(pv,x,y);if(GT.n===1||!c){getSelection().removeAllRanges();hideFloat();return}
+  if(GT.n===2){const w=gsWord(c);gsSel(w.s,w.e);return}
+  const I=gsIndex(pv),tr=I.tl.getBoundingClientRect(),ly=y-tr.top;let L=I.lines[0],bd=1e9;for(const l of I.lines){const d=ly<l.top?l.top-ly:ly>l.b?ly-l.b:0;if(d<bd){bd=d;L=l}}
+  const z=L.sp[L.sp.length-1];gsSel({node:L.sp[0].t,off:0},{node:z.t,off:z.t.nodeValue.length});GT.n=GT.n>=3?0:GT.n}
 function gsFrame(){GS.raf=0;if(!GS.on)return;const sc=E.scroller,r=sc.getBoundingClientRect(),m=44;let v=0;
   if(GS.y<r.top+m)v=-Math.min(28,(r.top+m-GS.y)*.5);else if(GS.y>r.bottom-m)v=Math.min(28,(GS.y-(r.bottom-m))*.5);/* drag near an edge: scroll */
   if(v)sc.scrollTop+=v;gsUpdate();if(v)GS.raf=requestAnimationFrame(gsFrame)}
