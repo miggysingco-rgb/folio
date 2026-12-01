@@ -409,6 +409,45 @@ body:has(.ed) .fo-pill{display:none}
 .ot.dragover .tw{border-color:var(--accent);border-style:dashed}
 .ot canvas{max-width:100%;max-height:100%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .ot .num{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+/* split & extract pages (Dec 1) */
+.spx .spx-body{flex:1;display:flex;min-height:0}
+.spx .og{flex:1;min-width:0}
+.spx-side{width:340px;flex:none;overflow:auto;background:var(--side);border-left:1px solid var(--line);padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
+.spx-h{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:6px}
+.spx-seg{display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:3px;border-radius:11px;background:var(--surface2);border:1px solid var(--line)}
+.spx-seg .btn{height:30px;border:0;background:transparent;font-size:13px;padding:0 10px;flex:1 1 auto}
+.spx-seg .btn.on{background:var(--surface);color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.spx-box{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.spx-l{font-size:13px;font-weight:600}
+.spx-in{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line2);border-radius:9px;background:var(--surface);color:var(--ink);width:100%;box-sizing:border-box;resize:vertical}
+.spx-in:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.spx-err{font-size:12.5px;color:#C92A2A}.spx-err:empty{display:none}
+.spx-hint{font-size:12.5px;color:var(--muted);margin:0}
+.spx-quick{display:flex;flex-wrap:wrap;gap:6px}
+.spx-list{display:flex;flex-direction:column;gap:4px;max-height:34vh;overflow:auto}
+.spx-row{display:flex;align-items:center;gap:8px;font-size:13px;padding:6px 8px;border-radius:8px;background:var(--surface)}
+.spx-row i{width:10px;height:10px;border-radius:3px;background:var(--pc);flex:none}
+.spx-row .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spx-row .c{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.spx-opt{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;font-weight:600;cursor:pointer;padding:4px 2px}
+.spx-opt input{width:18px;height:18px;margin:1px 0 0;accent-color:var(--accent);flex:none}
+.spx-opt small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:2px}
+.spx-go{display:flex;flex-direction:column;gap:8px;margin-top:auto;padding-top:8px}
+.spx-go .btn{height:42px;font-size:14.5px}
+.spx .ot .tw{border-color:transparent}
+.spx .ot:not(.pick):not(.out) .tw{border-color:var(--pc);background:color-mix(in srgb,var(--pc) 9%,transparent)}
+.spx .ot.pick.sel .tw{border-color:var(--accent);background:var(--accent-soft)}
+.spx .ot.out .tw canvas{opacity:.35}
+.spx .ot.out .num{opacity:.5}
+.spx .ot:focus-visible .tw{outline:2px solid var(--accent);outline-offset:2px}
+.spx-tag{position:absolute;left:4px;top:4px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--pc);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;box-sizing:border-box}
+.spx-cut{position:absolute;left:-14px;top:8%;bottom:8%;width:0;border-left:2px dashed var(--pc);display:flex;align-items:center}
+.spx-cut svg{width:18px;height:18px;margin-left:-10px;background:var(--bg);border-radius:50%;padding:2px;color:var(--pc);transform:rotate(-90deg)}
+.spx-chk{position:absolute;right:4px;top:4px;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;display:none;place-items:center}
+.spx-chk svg{width:14px;height:14px}
+.spx .ot.pick.sel .spx-chk{display:grid}
+[hidden].spx-tag,[hidden].spx-cut{display:none}
+@media (max-width:760px){.spx .spx-body{flex-direction:column}.spx-side{width:auto;border-left:0;border-top:1px solid var(--line);max-height:52vh}.spx .og{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:14px}.spx-list{max-height:none}}
 .ot .mv{display:flex;gap:2px}
 /* signature pad */
 .sigpad{width:100%;aspect-ratio:3/1;background:#fff;border:1px dashed var(--line2);border-radius:10px;touch-action:none;cursor:crosshair}
@@ -3944,7 +3983,7 @@ var FOUI = (function () {
   if (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator) {
     addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function (e) { console.warn('offline cache', e); }); });
     /* the saved copy opens instantly; when a newer Folio has been downloaded in the background, offer it */
-    window.FOLIO_BUILD = 'folio-shell 2026-12-01 11:40 pc-toolbar';
+    window.FOLIO_BUILD = 'folio-shell 2026-12-01 13:00 split-pages';
     navigator.serviceWorker.addEventListener('message', function (e) {
       var d = e.data || {}; if (d.type !== 'folio-update' || (d.version && d.version === window.FOLIO_BUILD) || document.getElementById('fo-upd')) return;
       var b = document.createElement('button'); b.id = 'fo-upd'; b.type = 'button'; b.textContent = 'New version of Folio ready \u00b7 Tap to reload';
@@ -4842,6 +4881,7 @@ function setEditSub(m){commitEdit();hideFloat();E.tp.edit={m};saveToolPrefs();if
 function setSave(t){if(E.saveEl)E.saveEl.textContent=t}
 function moreMenu(btn){const n=E.note;openMenu(btn,[
   {icon:'pages',label:'Organize pages',fn:()=>organize()},
+  {icon:'scissors',label:'Split or extract pages…',fn:()=>splitDialog()},
   {icon:'plus',label:'Add blank page at end',fn:()=>addPage(E.order.length)},
   {icon:'upload',label:'Insert PDF or image pages…',fn:()=>insertFromFile(E.order.length)},
   {icon:'convert',label:'Convert handwriting on this page',fn:()=>convertPage(E.order[E.current])},
@@ -6168,7 +6208,7 @@ async function organize(){flush();let order=E.order.slice();const sel=new Set();
   const bar=h('div',{class:'bar'});const count=h('span',{style:{fontSize:'13px',color:'var(--muted)'}});
   const btns={};const mk=(k,icon,label,fn,primary)=>btns[k]=h('button',{class:'btn sm'+(primary?' primary':''),onclick:fn},ico(icon),label);
   bar.append(h('button',{class:'ib','aria-label':'Close',onclick:()=>{ov.remove();buildPages()}},ico('back')),h('h2',null,'Organize pages'),count,
-    mk('rotl','rotl','Left',()=>rot(-90)),mk('rotr','rotate','Right',()=>rot(90)),mk('dup','copy','Duplicate',dup),mk('ext','upload','Extract',extract),mk('del','trash','Delete',del),
+    mk('rotl','rotl','Left',()=>rot(-90)),mk('rotr','rotate','Right',()=>rot(90)),mk('dup','copy','Duplicate',dup),mk('ext','upload','Extract',extract),mk('split','scissors','Split / download…',()=>{const ids=order.filter(id=>sel.has(id));ov.remove();buildPages();splitDialog(ids)}),mk('del','trash','Delete',del),
     mk('blank','plus','Blank page',async()=>{const at=sel.size?Math.max(...[...sel].map(id=>order.indexOf(id)))+1:order.length;await addPage(at);order=E.order.slice();draw()}),
     mk('ins','upload','Insert file',async()=>{const at=sel.size?Math.max(...[...sel].map(id=>order.indexOf(id)))+1:order.length;await insertFromFile(at);order=E.order.slice();draw()}),
     mk('done','check','Done',()=>{ov.remove();buildPages()},true));
@@ -6189,6 +6229,118 @@ async function organize(){flush();let order=E.order.slice();const sel=new Set();
   async function extract(){const ids=order.filter(id=>sel.has(id));const t=toast('Extracting '+ids.length+' page'+(ids.length===1?'':'s')+'…',null,30000);try{const pages=ids.map(id=>{const c=clone(E.pages.get(id));delete c.id;return c});
     const nid=await createNote({title:(E.note.title||'Document')+' (pages '+ids.map(id=>order.indexOf(id)+1).join(', ')+')',kind:'pages',origin:E.note.origin==='notebook'?'notebook':'combined',cover:'page',folderId:E.note.folderId||null,subjectId:E.note.subjectId||null,tpl:E.note.tpl,paper:E.note.paper},pages);t.remove();toast('Extracted to a new document');sel.clear();draw()}catch(e){t.remove();toast(errText(e),'err')}}
   draw()}
+
+/* ---------- Split & extract pages (iLovePDF-style), Dec 1 2026 ----------
+   splitDialog(preselectIds?) opens a full-screen view: page thumbnails + a side panel.
+   Modes: pick (select pages → one PDF or one PDF per page), ranges ("1-3, 4-9" → one file per range; click a page to cut there),
+   every (every N pages), chapters (from bookmarks, when the document has them).
+   Output: Download (one PDF, or a .zip when there are several) or Save to Folio (new documents in the same folder).
+   PDFs are built with exportNotePdf(note,pages,{ret:true,...}) so ink, highlights, Edit PDF changes and redactions match "Export as PDF". */
+IC.scissors=IC.scissors||'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88"/><path d="M14.47 14.48 20 20"/><path d="M8.12 8.12 12 12"/>';
+const SPX_C=['#2E55E6','#E8590C','#0CA678','#D6336C','#7048E8','#1098AD','#F08C00','#5C940D'];
+function spxParse(txt,n){const parts=[];let bad=0;
+  for(const raw of String(txt||'').split(/[,;\n]+/)){const s=raw.trim().toLowerCase();if(!s)continue;let a,b,m;
+    if(/^\d+$/.test(s)){a=b=+s}else if((m=/^(\d*)\s*(?:-|–|—|to)\s*(\d*|end)$/.exec(s))){a=m[1]?+m[1]:1;b=(!m[2]||m[2]==='end')?n:+m[2]}else{bad++;continue}
+    if(a>b)[a,b]=[b,a];if(a<1||b>n)bad++;a=Math.max(1,a);b=Math.min(n,b);if(a>b)continue;const p=[];for(let i=a;i<=b;i++)p.push(i-1);parts.push(p)}
+  return{parts,bad}}
+function spxLabel(idx){const s=[...new Set(idx)].sort((a,b)=>a-b);const out=[];for(let i=0;i<s.length;i++){let j=i;while(j+1<s.length&&s[j+1]===s[j]+1)j++;out.push(j>i?(s[i]+1)+'–'+(s[j]+1):String(s[i]+1));i=j}return out.join(', ')}
+function spxCRC(){const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t}
+function spxZip(files){/* store-only .zip; files [{name, data:Uint8Array}] */const T=spxZip.t||(spxZip.t=spxCRC());const enc=new TextEncoder();const chunks=[],cen=[];let off=0;
+  const d=new Date(),dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate(),tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1);
+  for(const f of files){const nm=enc.encode(f.name),u=f.data;let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=T[(c^u[i])&255]^(c>>>8);c=(c^0xFFFFFFFF)>>>0;
+    const lh=new DataView(new ArrayBuffer(30));lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint16(8,0,true);lh.setUint16(10,tm,true);lh.setUint16(12,dt,true);lh.setUint32(14,c,true);lh.setUint32(18,u.length,true);lh.setUint32(22,u.length,true);lh.setUint16(26,nm.length,true);lh.setUint16(28,0,true);
+    const ch=new DataView(new ArrayBuffer(46));ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint16(10,0,true);ch.setUint16(12,tm,true);ch.setUint16(14,dt,true);ch.setUint32(16,c,true);ch.setUint32(20,u.length,true);ch.setUint32(24,u.length,true);ch.setUint16(28,nm.length,true);ch.setUint32(42,off,true);
+    chunks.push(new Uint8Array(lh.buffer),nm,u);cen.push(new Uint8Array(ch.buffer),nm);off+=30+nm.length+u.length}
+  const cs=cen.reduce((a,b)=>a+b.length,0);const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  const all=[...chunks,...cen,new Uint8Array(e.buffer)];const out=new Uint8Array(all.reduce((a,b)=>a+b.length,0));let p=0;for(const a of all){out.set(a,p);p+=a.length}return out}
+const SPX_KEEP_OFF=new Set(['mark','note','tape']);
+async function splitDialog(preIds){flush();if(E.editing)commitEdit();const order=E.order.slice();const n=order.length;if(!n){toast('This document has no pages yet.');return}
+  const base=(E.note.title||'Document').trim();let pref={};try{pref=JSON.parse(localStorage.getItem('folio:split')||'{}')}catch(e){}
+  const st={mode:'pick',sel:new Set(),pickOut:'one',ranges:'',every:clamp(+pref.every||5,1,999),lv:pref.lv===2?2:1,keep:pref.keep!==false,last:null};
+  const pre=(preIds||[]).map(id=>order.indexOf(id)).filter(i=>i>=0);if(pre.length)pre.forEach(i=>st.sel.add(i));else st.sel.add(clamp(E.current||0,0,n-1));
+  const bms=()=>(E.note.bookmarks||[]).filter(b=>order.includes(b.pid)&&(b.lv||1)<=st.lv).map(b=>({i:order.indexOf(b.pid),y:b.y||0,t:b.title||'Section'})).sort((a,b)=>a.i-b.i||a.y-b.y);
+  const hasBm=(E.note.bookmarks||[]).some(b=>order.includes(b.pid));
+  const savePref=()=>{try{localStorage.setItem('folio:split',JSON.stringify({every:st.every,lv:st.lv,keep:st.keep}))}catch(e){}};
+  function parts(){const P=[];const nm=t=>base+' ('+t+')';
+    if(st.mode==='pick'){const s=[...st.sel].sort((a,b)=>a-b);if(!s.length)return P;if(st.pickOut==='each')for(const i of s)P.push({idx:[i],name:nm('page '+(i+1))});else P.push({idx:s,name:nm((s.length===1?'page ':'pages ')+spxLabel(s))})}
+    else if(st.mode==='ranges'){for(const p of spxParse(st.ranges,n).parts)P.push({idx:p,name:nm((p.length===1?'page ':'pages ')+spxLabel(p))})}
+    else if(st.mode==='every'){const k=Math.max(1,st.every|0);for(let a=0;a<n;a+=k){const p=[];for(let i=a;i<Math.min(n,a+k);i++)p.push(i);P.push({idx:p,name:nm((p.length===1?'page ':'pages ')+spxLabel(p))})}}
+    else if(st.mode==='chapters'){const L=[];for(const b of bms())if(!L.length||L[L.length-1].i!==b.i)L.push(b);if(!L.length)return P;
+      if(L[0].i>0){const p=[];for(let i=0;i<L[0].i;i++)p.push(i);P.push({idx:p,name:base+' – Front pages'})}
+      L.forEach((b,k)=>{const end=k+1<L.length?L[k+1].i:n;const p=[];for(let i=b.i;i<end;i++)p.push(i);P.push({idx:p,name:base+' – '+b.t.replace(/\s+/g,' ').slice(0,80)})})}
+    return P}
+  const partsText=P=>P.map(p=>{const s=Math.min(...p.idx)+1,e=Math.max(...p.idx)+1;return s===e?String(s):s+'-'+e}).join(', ');
+  /* ---- layout ---- */
+  const ov=h('div',{class:'org spx',role:'dialog','aria-label':'Split and extract pages'});const grid=h('div',{class:'og'});const side=h('div',{class:'spx-side'});
+  const close=()=>{io.disconnect();ov.remove();document.removeEventListener('keydown',onKey,true)};
+  const onKey=e=>{if(e.key==='Escape'&&!busy){e.preventDefault();close()}};document.addEventListener('keydown',onKey,true);
+  ov.append(h('div',{class:'bar'},h('button',{class:'ib','aria-label':'Close',onclick:close},ico('back')),h('h2',null,'Split & extract pages'),h('span',{class:'spx-sum',style:{fontSize:'13px',color:'var(--muted)'}})),
+    h('div',{class:'spx-body'},grid,side));document.body.append(ov);const sumEl=ov.querySelector('.spx-sum');
+  /* thumbnails: rendered lazily, one at a time */
+  const T=[];const q=[];let rendering=false;
+  const pump=async()=>{if(rendering)return;rendering=true;while(q.length){const t=q.shift();if(t.done||!ov.isConnected)continue;t.done=true;const pg=E.pages.get(order[t.i]);if(!pg)continue;
+      try{const c=await renderPageCanvas(pg,200,{bg:true,ink:st.keep,items:true,rotate:true,skip:st.keep?null:(x=>SPX_KEEP_OFF.has(x.type))});t.cv.width=c.width;t.cv.height=c.height;t.cv.getContext('2d').drawImage(c,0,0);c.width=0}catch(e){}}
+    rendering=false};
+  const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){const t=T[+e.target.dataset.i];if(t&&!t.done&&!q.includes(t))q.push(t)}pump()},{root:grid,rootMargin:'400px'});
+  order.forEach((id,i)=>{const cv=h('canvas',{width:10,height:10});const tag=h('span',{class:'spx-tag'});const cut=h('span',{class:'spx-cut','aria-hidden':'true'},ico('scissors'));
+    const el=h('div',{class:'ot',dataset:{i:String(i)},role:'button',tabindex:'0','aria-label':'Page '+(i+1)},h('div',{class:'tw'},cv,tag,cut,h('span',{class:'spx-chk'},ico('check'))),h('span',{class:'num'},String(i+1)));
+    el.onclick=e=>tapPage(i,e);el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tapPage(i,e)}};T.push({i,el,cv,tag,cut,done:false});grid.append(el);io.observe(el)});
+  function rethumb(){for(const t of T){t.done=false;if(t.el.getBoundingClientRect().bottom>-400&&t.el.getBoundingClientRect().top<innerHeight+400)q.push(t)}pump()}
+  function tapPage(i,e){if(busy)return;if(st.mode==='pick'){if(e&&e.shiftKey&&st.last!=null){const [a,b]=[Math.min(st.last,i),Math.max(st.last,i)];for(let k=a;k<=b;k++)st.sel.add(k)}else st.sel.has(i)?st.sel.delete(i):st.sel.add(i);st.last=i;syncPickText()}
+    else{/* split modes: a tap starts a new file at this page (or removes that cut) */const P=parts();let cuts=new Set(P.map(p=>Math.min(...p.idx)).filter(x=>x>0));if(st.mode!=='ranges'||!P.length){st.mode='ranges'}
+      if(i>0){cuts.has(i)?cuts.delete(i):cuts.add(i)}const c=[0,...[...cuts].sort((a,b)=>a-b),n];const R=[];for(let k=0;k+1<c.length;k++)R.push(c[k]+1===c[k+1]?String(c[k]+1):(c[k]+1)+'-'+c[k+1]);st.ranges=R.join(', ');buildSide()}
+    paint()}
+  /* ---- side panel ---- */
+  let busy=false,pickIn,rangeIn,listEl,goDl,goSave,errEl;
+  function syncPickText(){if(pickIn)pickIn.value=spxLabel([...st.sel]).replace(/–/g,'-')}
+  const seg=(items,cur,fn)=>h('div',{class:'seg spx-seg'},...items.filter(Boolean).map(([k,l])=>h('button',{class:'btn'+(cur===k?' on':''),'aria-pressed':cur===k?'true':'false',onclick:()=>fn(k)},l)));
+  function buildSide(){side.innerHTML='';
+    side.append(h('div',{class:'spx-h'},'How do you want to split it?'),seg([['pick','Select pages'],['ranges','Split by ranges'],['every','Every N pages'],hasBm?['chapters','By chapter']:null],st.mode,k=>{
+      if(k==='ranges'&&!st.ranges.trim()){const P=parts();st.ranges=st.mode==='pick'?spxLabel([...st.sel]).replace(/–/g,'-'):partsText(P)||('1-'+n)}st.mode=k;buildSide();paint()}));
+    const box=h('div',{class:'spx-box'});side.append(box);
+    if(st.mode==='pick'){pickIn=h('input',{class:'spx-in',type:'text',inputmode:'text',placeholder:'e.g. 1-3, 7, 10-end','aria-label':'Pages',oninput:e=>{const r=spxParse(e.target.value,n);st.sel=new Set(r.parts.flat());errEl.textContent=r.bad?'Some of those page numbers are outside 1–'+n+' or not understood.':'';paint()}});
+      errEl=h('div',{class:'spx-err'});syncPickText();
+      box.append(h('label',{class:'spx-l'},'Pages (tap pages, or type them)'),pickIn,errEl,
+        h('div',{class:'spx-quick'},...[['All',()=>{for(let i=0;i<n;i++)st.sel.add(i)}],['None',()=>st.sel.clear()],['Odd',()=>{st.sel.clear();for(let i=0;i<n;i+=2)st.sel.add(i)}],['Even',()=>{st.sel.clear();for(let i=1;i<n;i+=2)st.sel.add(i)}],['Current page',()=>{st.sel.clear();st.sel.add(clamp(E.current||0,0,n-1))}]]
+          .map(([l,f])=>h('button',{class:'btn sm',onclick:()=>{f();syncPickText();errEl.textContent='';paint()}},l))),
+        h('label',{class:'spx-l'},'Make'),seg([['one','One PDF'],['each','One PDF per page']],st.pickOut,k=>{st.pickOut=k;savePref();buildSide();paint()}))}
+    else if(st.mode==='ranges'){rangeIn=h('textarea',{class:'spx-in',rows:2,placeholder:'e.g. 1-5, 6-12, 13-end','aria-label':'Ranges',oninput:e=>{st.ranges=e.target.value;const r=spxParse(st.ranges,n);errEl.textContent=r.bad?'Some ranges are outside 1–'+n+' or not understood.':'';paint()}},st.ranges);errEl=h('div',{class:'spx-err'});
+      box.append(h('label',{class:'spx-l'},'Ranges (each one becomes its own file)'),rangeIn,errEl,h('p',{class:'spx-hint'},'Tip: tap a page to start a new file there; tap it again to undo the cut.'),
+        h('div',{class:'spx-quick'},h('button',{class:'btn sm',onclick:()=>{st.ranges=Array.from({length:n},(_,i)=>String(i+1)).join(', ');buildSide();paint()}},'Every page separately'),h('button',{class:'btn sm',onclick:()=>{st.ranges='1-'+n;buildSide();paint()}},'Reset')))}
+    else if(st.mode==='every'){const inp=h('input',{class:'spx-in',type:'number',min:1,max:n,value:String(st.every),'aria-label':'Pages per file',style:{width:'90px'},oninput:e=>{st.every=clamp(Math.round(+e.target.value)||1,1,9999);savePref();paint()}});
+      box.append(h('label',{class:'spx-l'},'Pages per file'),h('div',{style:{display:'flex',alignItems:'center',gap:'8px'}},inp,h('span',{class:'spx-hint',style:{margin:0}},'of '+n+' pages')))}
+    else if(st.mode==='chapters'){box.append(h('label',{class:'spx-l'},'Split at'),seg([[1,'Chapters'],[2,'Chapters and sections']],st.lv,k=>{st.lv=k;savePref();buildSide();paint()}),
+      h('p',{class:'spx-hint'},'Uses this document’s bookmarks. Edit them in the Bookmarks panel to change where it splits.'))}
+    side.append(h('div',{class:'spx-h'},'Files'));listEl=h('div',{class:'spx-list'});side.append(listEl);
+    const keep=h('input',{type:'checkbox',checked:st.keep||null,onchange:e=>{st.keep=e.target.checked;savePref();rethumb()}});
+    side.append(h('label',{class:'spx-opt'},keep,h('span',null,'Keep my ink, highlights, comments and tape',h('small',null,'Off = clean pages, as in the original PDF (Edit PDF changes stay).'))));
+    goDl=h('button',{class:'btn primary',onclick:()=>run('dl')},ico('download'),h('span'));goSave=E.readOnly?null:h('button',{class:'btn',onclick:()=>run('save')},ico('plus'),h('span'));
+    side.append(h('div',{class:'spx-go'},goDl,goSave));paint()}
+  function paint(){const P=parts();const owner=new Map();P.forEach((p,k)=>p.idx.forEach(i=>{if(!owner.has(i))owner.set(i,k)}));const starts=new Set(P.map(p=>Math.min(...p.idx)));
+    for(const t of T){const k=owner.get(t.i);const inn=k!=null;const pick=st.mode==='pick';t.el.classList.toggle('sel',pick&&inn);t.el.classList.toggle('out',!inn);t.el.classList.toggle('pick',pick);
+      t.el.style.setProperty('--pc',pick?'var(--accent)':SPX_C[(k||0)%SPX_C.length]);t.tag.textContent=inn&&!pick?String(k+1):'';t.tag.hidden=!inn||pick;
+      t.cut.hidden=pick||!(t.i>0&&starts.has(t.i)&&inn);t.el.setAttribute('aria-pressed',pick?String(inn):'false')}
+    const pages=P.reduce((a,p)=>a+p.idx.length,0);sumEl.textContent=P.length?(P.length+' file'+(P.length===1?'':'s')+' · '+pages+' page'+(pages===1?'':'s')):'Nothing selected';
+    if(listEl){listEl.innerHTML='';const show=P.slice(0,60);show.forEach((p,k)=>listEl.append(h('div',{class:'spx-row',style:{'--pc':st.mode==='pick'?'var(--accent)':SPX_C[k%SPX_C.length]}},h('i'),h('span',{class:'t',title:p.name},p.name),h('span',{class:'c'},p.idx.length+' p'))));
+      if(P.length>show.length)listEl.append(h('div',{class:'spx-hint'},'…and '+(P.length-show.length)+' more'));if(!P.length)listEl.append(h('div',{class:'spx-hint'},st.mode==='chapters'?'No bookmarks at this level.':'Choose some pages first.'))}
+    if(goDl){goDl.lastChild.textContent=P.length>1?'Download '+P.length+' PDFs (.zip)':'Download PDF';goDl.disabled=!P.length||busy;
+      if(goSave){goSave.lastChild.textContent=P.length>1?'Save '+P.length+' to Folio':'Save to Folio';goSave.disabled=!P.length||busy}}}
+  const pagesOf=p=>p.idx.map(i=>E.pages.get(order[i])).filter(Boolean).map(pg=>st.keep?pg:Object.assign({},pg,{strokes:[],inkParts:[],items:(pg.items||[]).filter(x=>!SPX_KEEP_OFF.has(x.type))}));
+  async function run(kind){const P=parts();if(!P.length||busy)return;if(kind==='dl'&&!window.PDFLib){toast('The PDF tools did not load. Check your connection and reload.','err');return}
+    busy=true;paint();const K=P.length;const pt=progressToast(kind==='dl'?'Building '+K+' PDF'+(K===1?'':'s')+'…':'Saving '+K+' document'+(K===1?'':'s')+'…');
+    try{if(kind==='dl'){const files=[];const srcs=new Map();const used=new Set();
+        for(let k=0;k<K;k++){const p=P[k];const prog={set:(m,f)=>pt.set((K>1?'File '+(k+1)+' of '+K+': ':'')+(m||''),(k+(f||0))/K),done(){}};
+          const bytes=await exportNotePdf({title:p.name},pagesOf(p),{ret:true,prog,summary:false,srcs});if(!bytes)throw new Error('The PDF could not be built.');
+          let fn=safeName(p.name),x=fn,c=2;while(used.has(x.toLowerCase()))x=fn+' '+(c++);used.add(x.toLowerCase());files.push({name:x+'.pdf',data:bytes})}
+        pt.set('Saving…',1);pt.done();if(files.length===1)await saveFile(files[0].name,files[0].data);else await saveFile(safeName(base)+' (split).zip',spxZip(files))}
+      else{const nids=[];for(let k=0;k<K;k++){const p=P[k];pt.set('Saving '+(k+1)+' of '+K+'…',k/K);const map=new Map();
+          const pages=pagesOf(p).map((pg,j)=>{const c=clone(pg);const pid=uid();map.set(order[p.idx[j]],pid);c.id=pid;return c});
+          const bm=(E.note.bookmarks||[]).filter(b=>map.has(b.pid)).map(b=>Object.assign({},b,{pid:map.get(b.pid),id:uid()}));
+          nids.push(await createNote(Object.assign({title:p.name,kind:'pages',origin:E.note.origin==='notebook'?'notebook':'combined',cover:'page',folderId:E.note.folderId||null,subjectId:E.note.subjectId||null,tpl:E.note.tpl,paper:E.note.paper},bm.length?{bookmarks:bm,bmAuto:'done'}:{}),pages))}
+        pt.done();toast(K===1?'Saved “'+P[0].name+'” in Folio':'Saved '+K+' new documents in Folio, next to this one')}}
+    catch(e){pt.done();console.error(e);toast('Could not split: '+(e&&e.code?errText(e):(e&&e.message)||e),'err')}
+    busy=false;paint()}
+  buildSide();if(pre.length)setTimeout(()=>{const t=T[pre[0]];if(t)t.el.scrollIntoView({block:'center'})},50);else{const t=T[st.sel.values().next().value];if(t&&t.i>3)setTimeout(()=>t.el.scrollIntoView({block:'center'}),50)}}
 
 return{open,close,onNotes,get state(){return E},flush,commit:()=>commitEdit()}})();
 window.Ed=Ed;
@@ -6556,10 +6708,10 @@ function appMenu(btn,n,inViewer){const items=[
 const safeName=s=>(String(s||'document').replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim()||'document').slice(0,120);
 /* edited PDF text and whiteouts are written as real PDF text and shapes (sharp and selectable); ink and other marks go on top as one image.
    Pages with redactions, or whose source page is rotated, are flattened into an image so nothing underneath survives. */
-async function exportNotePdf(note,pages){if(!window.PDFLib){toast('The PDF tools did not load. Check your connection and reload.','err');return}
+async function exportNotePdf(note,pages,opt){opt=opt||{};if(!window.PDFLib){toast('The PDF tools did not load. Check your connection and reload.','err');return}
   if(!pages.length){toast('Nothing to export yet.');return}if(Ed.state&&Ed.state.nid)Ed.commit();
-  const t=progressToast('Building PDF ('+pages.length+' page'+(pages.length===1?'':'s')+')…');
-  try{const {PDFDocument,degrees,rgb,StandardFonts}=PDFLib;const out=await PDFDocument.create();out.setTitle(note.title||'Document');out.setCreator('Folio');const srcs=new Map();const comments=[];const fonts={};
+  const t=opt.prog||progressToast('Building PDF ('+pages.length+' page'+(pages.length===1?'':'s')+')…');
+  try{const {PDFDocument,degrees,rgb,StandardFonts}=PDFLib;const out=await PDFDocument.create();out.setTitle(note.title||'Document');out.setCreator('Folio');const srcs=opt.srcs||new Map();const comments=[];const fonts={};
     const font=async it=>{const f=it.font==='serif'?'TimesRoman':it.font==='mono'?'Courier':'Helvetica';const b=!!it.bold,i=!!it.italic;
       const k=f+(b&&i?(f==='TimesRoman'?'BoldItalic':'BoldOblique'):b?'Bold':i?(f==='TimesRoman'?'Italic':'Oblique'):'');const name=k==='TimesRoman'?'TimesRoman':k;if(!fonts[name])fonts[name]=await out.embedFont(StandardFonts[name]);return fonts[name]};
     const col=hx=>{const m=/^#?([0-9a-f]{6})$/i.exec(hx||'');const v=m?parseInt(m[1],16):0;return rgb((v>>16&255)/255,(v>>8&255)/255,(v&255)/255)};
@@ -6584,8 +6736,8 @@ async function exportNotePdf(note,pages){if(!window.PDFLib){toast('The PDF tools
       else{const W=612,H=612*(pg.aspect||PAGE_ASPECT);page=out.addPage([W,H]);const cv=await renderPageCanvas(pg,1836,{bg:true,ink:true,items:true});const jpg=await out.embedJpg(await (await canvasBlob(cv,'image/jpeg',.92)).arrayBuffer());cv.width=0;
         page.drawImage(jpg,{x:0,y:0,width:W,height:H});if(pg.rot)page.setRotation(degrees(pg.rot))}
       for(const it of pg.items||[]){if(it.type==='note'&&it.text)comments.push({p:i+1,kind:'Comment',text:it.text,at:it.at});if(it.type==='mark')comments.push({p:i+1,kind:it.style==='ul'?'Underline':it.style==='st'?'Strikethrough':'Highlight',quote:it.text,text:it.note||'',at:it.at,c:it.c})}}
-    if(comments.length){t.set('Adding the comment summary…',.97);await summaryPages(out,note,comments)}
-    t.set('Saving…',.99);const bytes=await out.save();t.done();await saveFile(safeName(note.title)+'.pdf',bytes)}catch(e){t.done();console.error(e);toast('Could not build the PDF: '+(e.message||e),'err')}}
+    if(comments.length&&opt.summary!==false){t.set('Adding the comment summary…',.97);await summaryPages(out,note,comments)}
+    t.set('Saving…',.99);const bytes=await out.save();if(opt.ret)return bytes;t.done();await saveFile(safeName(note.title)+'.pdf',bytes)}catch(e){if(opt.ret)throw e;t.done();console.error(e);toast('Could not build the PDF: '+(e.message||e),'err')}}
 async function summaryPages(out,note,list){const W=1224,H=1584,M=110;let cv,ctx,y;
   const newPage=()=>{cv=document.createElement('canvas');cv.width=W;cv.height=H;ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);y=M};
   const flushPage=async()=>{const png=await out.embedPng(await (await canvasBlob(cv)).arrayBuffer());const p=out.addPage([612,792]);p.drawImage(png,{x:0,y:0,width:612,height:792})};
