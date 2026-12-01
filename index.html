@@ -365,6 +365,32 @@ body:has(.ed) .fo-pill{display:none}
 .textLayer .endOfContent{display:block;position:absolute;inset:100% 0 0;z-index:0;cursor:default;user-select:none}
 .textLayer.selecting .endOfContent{top:0}
 .textLayer span.hit{background:rgba(255,196,0,.45);border-radius:2px}
+/* find (Dec 1) */
+.fx-layer{position:absolute;inset:0;z-index:4;pointer-events:none;mix-blend-mode:multiply}
+.fx-layer i{position:absolute;display:block;background:#FFE066;border-radius:2px}
+.fx-layer i.on{background:#FF9F43;box-shadow:0 0 0 2px #FF9F43}
+.fx-layer i.box{background:transparent;box-shadow:0 0 0 2px #F59F00;border-radius:5px}
+.fx-layer i.box.on{box-shadow:0 0 0 3px #E8590C}
+.fx-bar{display:flex;align-items:center;gap:4px;padding:10px 10px 0 14px}
+.fx-field{position:relative;flex:1;min-width:0}
+.fx-field .input{width:100%;padding-right:78px;box-sizing:border-box}
+.fx-cnt{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-family:var(--f-mono);font-size:12px;color:var(--muted);pointer-events:none;white-space:nowrap}
+.fx-cnt.none{color:#C92A2A}
+.fx-nav.up svg{transform:rotate(-90deg)}.fx-nav.down svg{transform:rotate(90deg)}
+.fx-opts{display:flex;gap:6px;padding:8px 14px 2px}
+.fx-tog{height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--line2);background:var(--surface);font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer}
+.fx-tog.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.fx-list{gap:6px}
+.fx-pg{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--f-mono);font-size:11.5px;color:var(--accent);font-weight:600;margin-top:6px;position:sticky;top:-12px;background:var(--side);padding:4px 0;z-index:1}
+.fx-pg span{color:var(--muted);font-weight:400}
+.fx-list .res.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.fx-list .res .pn{margin-bottom:3px}
+.fx-snip{line-height:1.45;overflow-wrap:anywhere}
+.fx-snip mark{background:#FFE066;color:inherit;border-radius:2px;padding:0 1px}
+.res.on .fx-snip mark{background:#FF9F43}
+.fx-tip{color:var(--muted);margin:0;font-size:13px}
+.fx-listbtn{display:none}
+@media (max-width:700px){.fx-listbtn{display:grid}.panel.fx-mini{bottom:auto;max-height:none}.panel.fx-mini .fx-list{display:none}.panel.fx-mini .fx-listbtn{background:var(--accent-soft)}}
 .flash{animation:flash 1.2s ease}
 @keyframes flash{0%,100%{box-shadow:var(--page-shadow)}30%{box-shadow:0 0 0 4px var(--accent),var(--page-shadow)}}
 /* floating bars */
@@ -3983,7 +4009,7 @@ var FOUI = (function () {
   if (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator) {
     addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function (e) { console.warn('offline cache', e); }); });
     /* the saved copy opens instantly; when a newer Folio has been downloaded in the background, offer it */
-    window.FOLIO_BUILD = 'folio-shell 2026-12-01 13:00 split-pages';
+    window.FOLIO_BUILD = 'folio-shell 2026-12-01 14:30 find';
     navigator.serviceWorker.addEventListener('message', function (e) {
       var d = e.data || {}; if (d.type !== 'folio-update' || (d.version && d.version === window.FOLIO_BUILD) || document.getElementById('fo-upd')) return;
       var b = document.createElement('button'); b.id = 'fo-upd'; b.type = 'button'; b.textContent = 'New version of Folio ready \u00b7 Tap to reload';
@@ -4594,7 +4620,39 @@ function loadPdf(id,buf){let p=pdfCache.get(id);if(p){pdfCache.delete(id);pdfCac
   p._idle=false;return p}
 /* the raw file is fetched again only when exporting, so it does not sit in memory while you read */
 async function getPdfBytes(id){return fetchAssetBytes(id)}
-async function pdfPageText(assetId,n){const k=assetId+':'+n;if(!pdfText.has(k))pdfText.set(k,(async()=>{const doc=await loadPdf(assetId);const p=await doc.getPage(n);const tc=await p.getTextContent();return tc.items.map(i=>i.str+(i.hasEOL?'\n':'')).join(' ').replace(/[ \t]+/g,' ')})());return pdfText.get(k)}
+/* Find: page text index + normalization (global: also used by pdfPageText for Ask Claude). See the Find block in the editor. */
+const FXI=new Map();
+const FX_FOLD={'‘':"'",'’':"'",'‚':"'",'‛':"'",'′':"'",'ʼ':"'",'`':"'",'´':"'",'“':'"','”':'"','„':'"','‟':'"','″':'"','«':'"','»':'"',
+  '‐':'-','‑':'-','‒':'-','–':'-','—':'-','―':'-','−':'-','﹣':'-','－':'-','⁃':'-','·':'·'};
+function fxPdfIndex(pg){const k=pg.assetId+':'+pg.pdfPage;let p=FXI.get(k);if(p)return p;
+  p=(async()=>{const lib=await pdfjs();const doc=await loadPdf(pg.assetId);const page=await doc.getPage(pg.pdfPage);const vp=page.getViewport({scale:1});const K=1000/vp.width;const tc=await page.getTextContent();
+    const items=[];let raw='';const ci=[],co=[];let prev=null,eol=false;
+    for(const it of tc.items){if(typeof it.str!=='string')continue;const str=it.str;
+      if(!str){if(it.hasEOL)eol=true;continue}
+      let g=null;if(it.transform){const tx=lib.Util.transform(vp.transform,it.transform);const size=Math.hypot(tx[2],tx[3])||Math.hypot(tx[0],tx[1]);
+        if(size>=.5){const st=tc.styles[it.fontName]||{};const S=size*K;g={x:tx[4]*K,base:tx[5]*K,w:Math.abs(it.width)*K,S,rot:Math.abs(tx[1])>size*.03||Math.abs(tx[2])>size*.03,
+          asc:st.ascent>.3&&st.ascent<1.3?st.ascent:.8,desc:st.descent<0&&st.descent>-.6?-st.descent:.2,fam:st.fontFamily||'sans-serif'}}}
+      if(raw.length){let sep='';const last=raw[raw.length-1];
+        if(eol)sep='\n';else if(/\s/.test(last)||/^\s/.test(str))sep='';
+        else if(g&&prev&&prev.g&&!g.rot&&!prev.g.rot){const a=prev.g,m=Math.min(a.S,g.S);const same=Math.abs(a.base-g.base)<m*.5;const gap=g.x-(a.x+a.w);
+          sep=!same?'\n':gap>m*.16?' ':gap<-m*1.2?'\n':''}
+        else sep=' ';
+        for(const c of sep){raw+=c;ci.push(-1);co.push(0)}}
+      const idx=items.length;items.push({str,g});for(let j=0;j<str.length;j++){raw+=str[j];ci.push(idx);co.push(j)}
+      prev={g};eol=!!it.hasEOL}
+    return{raw,ci:Int32Array.from(ci),co:Int32Array.from(co),items,norm:{}}})();
+  p.catch(()=>FXI.delete(k));FXI.set(k,p);if(FXI.size>800)FXI.delete(FXI.keys().next().value);return p}
+/* normalize for matching; with map=true also returns m[i] = index in s of normalized char i */
+function fxNorm(s,cs,map){let out='';const m=map?[]:null;const n=s.length;
+  for(let i=0;i<n;i++){let c=s[i];const cc=c.charCodeAt(0);if(cc>=0xD800&&cc<0xDC00&&i+1<n){c=s.slice(i,i+2)}
+    if(c==='­'||c==='​'||c==='‌'||c==='‍'||c==='﻿'||c==='⁠'){continue}
+    if(/^\s$/.test(c)){if(c==='\n'||c==='\r'){/* a hyphen at a line end, followed by a lowercase letter: one word split over two lines */
+        const mm=/-( ?)$/.exec(out);if(mm&&/\p{L}/u.test(out[out.length-2-mm[1].length]||'')){const nx=/^\s*(\S)/.exec(s.slice(i+1,i+12));if(nx&&/\p{Ll}/u.test(nx[1])){const cut=1+mm[1].length;out=out.slice(0,-cut);if(m)m.length-=cut;continue}}}
+      if(out&&!out.endsWith(' ')){out+=' ';if(m)m.push(i)}continue}
+    let d=c.normalize('NFKD').replace(/\p{M}/gu,'');if(!d)d=c;let f='';for(const ch of d)f+=FX_FOLD[ch]||ch;if(!cs)f=f.toLowerCase();
+    for(let j=0;j<f.length;j++){out+=f[j];if(m)m.push(i)}if(c.length===2)i++}
+  return map?{s:out,m}:out}
+async function pdfPageText(assetId,n){return (await fxPdfIndex({assetId,pdfPage:n})).raw}
 
 function drawTemplate(ctx,tpl,paper,W,H){const s=W/1000;const dark=paper==='dark';ctx.fillStyle=PAPERS[paper]||'#fff';ctx.fillRect(0,0,W,H);
   const line=dark?'rgba(255,255,255,.16)':'rgba(60,105,170,.26)',red=dark?'rgba(255,120,120,.35)':'rgba(214,72,72,.38)';const Hl=H/s;
@@ -6034,7 +6092,8 @@ async function insertFromFile(at){if(!S.assets){toast('Only the owner and editor
 function onKey(e){if(S.route.name!=='editor')return;if(E.editing&&!(e.metaKey||e.ctrlKey)){if(e.key==='Escape')commitEdit();return}const tg=e.target;if(tg&&(tg.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(tg.tagName)))return;if($('.scrim'))return;
   const mod=e.metaKey||e.ctrlKey;
   if(mod&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();return}if(mod&&e.key.toLowerCase()==='y'){e.preventDefault();redo();return}
-  if(mod&&e.key.toLowerCase()==='f'){e.preventDefault();togglePanel('find',true);return}
+  if(mod&&e.key.toLowerCase()==='f'){e.preventDefault();if(E.panel==='find'&&FX.inp&&FX.inp.isConnected){FX.inp.focus();FX.inp.select()}else togglePanel('find',true);return}
+  if(E.panel==='find'&&((mod&&e.key.toLowerCase()==='g')||e.key==='F3')){e.preventDefault();fxGo(FX.cur+(e.shiftKey?-1:1));return}
   if(mod&&(e.key==='='||e.key==='+')){e.preventDefault();setZoom(E.zoom*1.2);return}if(mod&&e.key==='-'){e.preventDefault();setZoom(E.zoom/1.2);return}
   if(e.key==='Delete'||e.key==='Backspace'){if(E.sel){e.preventDefault();deleteSel()}else if(E.itemSel){e.preventDefault();const pv=E.views.get(E.itemSel.pid);removeItem(pv,E.itemSel.id)}return}
   if(e.key==='Escape'){commitEdit();clearSel();deselectItem();hideFloat();closePop();return}
@@ -6044,24 +6103,109 @@ function onKeyUp(e){if(e.key===' ')spaceOff()}
 function spaceOff(){if(!E.spaceHand)return;E.spaceHand=false;applyRootClass()}
 
 /* ---------- side panels: find, comments, AI ---------- */
-function togglePanel(kind,force){if(kind==='find')setTimeout(ensureTextLayers,0);if(E.panel===kind&&!force){E.panel=null;E.panelEl&&E.panelEl.remove();E.panelEl=null}else{E.panel=kind;renderPanel()}
+function togglePanel(kind,force){if(kind==='find')setTimeout(ensureTextLayers,0);const wasFind=E.panel==='find';if(E.panel===kind&&!force){E.panel=null;E.panelEl&&E.panelEl.remove();E.panelEl=null}else{E.panel=kind;renderPanel()}if(wasFind&&E.panel!=='find')fxClear();
   for(const k of ['find','comments','ai','marks']){const b=$('#b-'+k);if(b)b.classList.toggle('on',E.panel===k)}setTimeout(onResize,10)}
-function renderPanel(){if(!E.panel)return;if(!E.panelEl){E.panelEl=h('aside',{class:'panel'});E.body.append(E.panelEl)}const P0=E.panelEl;P0.innerHTML='';
+function renderPanel(){if(!E.panel)return;if(!E.panelEl){E.panelEl=h('aside',{class:'panel'});E.body.append(E.panelEl)}const P0=E.panelEl;P0.innerHTML='';P0.classList.remove('fx-panel','fx-mini');
   const head=(t)=>h('header',null,h('h3',null,t),h('button',{class:'ib','aria-label':'Close panel',onclick:()=>togglePanel(E.panel)},ico('x')));
   if(E.panel==='find')findPanel(P0,head);else if(E.panel==='marks')bmPanel(P0,head);else if(E.panel==='comments')commentsPanel(P0,head);else if(E.panel==='ai'&&!S.sample)claudePanel(P0,head);else if(E.panel==='ai')AI.panel(P0,head,aiContext,{title:()=>E.note.title,folderId:()=>E.note.folderId,subjectId:()=>E.note.subjectId})}
-let findQ='';
-function findPanel(P0,head){const inp=h('input',{class:'input',id:'find-q',type:'search',placeholder:'Search this document',value:findQ,'aria-label':'Search this document'});const out=h('div',{class:'pbody'});
-  P0.append(head('Find'),h('div',{style:{padding:'10px 14px 0'}},inp),out);const run=debounce(async()=>{findQ=inp.value.trim();out.innerHTML='';clearHits();if(findQ.length<2){out.append(h('p',{style:{color:'var(--muted)',margin:0,fontSize:'13.5px'}},'Type at least two letters. Searches PDF text, text boxes, comments, highlights and converted handwriting.'));return}
-    out.append(h('p',{class:'thinking',style:{margin:0}},'Searching…'));const q=findQ.toLowerCase();const res=[];
-    for(let i=0;i<E.order.length;i++){const pg=E.pages.get(E.order[i]);if(!pg)continue;const texts=[];if(pg.kind==='pdf'){try{texts.push(await pdfPageText(pg.assetId,pg.pdfPage))}catch(e){}}
-      for(const it of pg.items||[]){if(it.text)texts.push(it.text);if(it.note)texts.push(it.note)}if(pg.ocr)texts.push(pg.ocr);
-      for(const t of texts){let k=t.toLowerCase().indexOf(q),c=0;while(k>=0&&c<5){res.push({i,snip:t.slice(Math.max(0,k-50),k+q.length+60),k:Math.min(50,k)});k=t.toLowerCase().indexOf(q,k+q.length);c++}}if(res.length>300)break}
-    out.innerHTML='';out.append(h('div',{style:{fontSize:'12.5px',color:'var(--muted)'}},res.length?res.length+' match'+(res.length===1?'':'es'):'No matches'));
-    for(const r of res.slice(0,200)){const s=r.snip;const idx=s.toLowerCase().indexOf(q);const el=h('div',{class:'res',onclick:()=>{scrollToPage(r.i,true);setTimeout(()=>markHits(E.views.get(E.order[r.i])),500)}},h('div',{class:'pn'},'Page '+(r.i+1)));
-      const body=h('div');body.append((r.snip.startsWith(s.slice(0,1))&&idx>0?'…':'')+s.slice(0,idx),h('mark',null,s.slice(idx,idx+q.length)),s.slice(idx+q.length)+'…');el.append(body);out.append(el)}
-    for(const pv of E.views.values())markHits(pv)},250);inp.addEventListener('input',run);run();setTimeout(()=>inp.focus(),20)}
-function clearHits(){$$('.textLayer span.hit').forEach(s=>s.classList.remove('hit'))}
-function markHits(pv){if(!pv||!findQ||E.panel!=='find')return;const q=findQ.toLowerCase();for(const s of $$('span',pv.tl))if(s.textContent.toLowerCase().includes(q))s.classList.add('hit')}
+/* ---------- Find (Ctrl+F), rebuilt Dec 1 2026 ----------
+   Page text (fxPdfIndex): pdf.js text items joined by geometry, not with a blind space: pieces of one word that touch are joined
+   ("H","enle" → "Henle"), real gaps become spaces, line ends become line breaks. Every character remembers its item and offset,
+   so a match can be drawn exactly where it is on the page.
+   Matching (fxNorm + fxRegex): case-insensitive (unless Match case), accents ignored (é = e), ligatures/fullwidth unfolded (NFKD),
+   curly quotes = straight quotes, all dashes = "-", soft hyphens dropped, a hyphen at a line end joins the word ("glomeru-|lar"),
+   any whitespace run = one space; a space or hyphen in the query also matches text where the PDF dropped it. 1+ characters.
+   Also searches text boxes, edited PDF text, comments, highlight notes and converted handwriting.
+   UI: counter "3 of 27", ↑/↓, Enter / Shift+Enter, Ctrl+G / F3, Match case, Whole words; exact highlights in .fx-layer
+   (percent positions inside .pg-inner, so zoom/rotation need no redraw), current match orange; results grouped by page. */
+const FX={q:'',cs:false,ww:false,hits:[],cur:-1,tok:0,done:true,scanned:0,inp:null,cnt:null,list:null,P0:null,painted:new Set(),mini:false};
+let findQ='';const FX_CAP=20000;window.__folioFind=FX;
+function fxRegex(qn,ww){const esc=ch=>/[\\^$.*+?()[\]{}|\/]/.test(ch)?'\\'+ch:ch;let r='';
+  for(const ch of qn)r+=ch===' '?' ?':ch==='-'?'[- ]?':esc(ch);
+  let re=new RegExp(r,'gu');if(re.test('')){r='';for(const ch of qn)r+=esc(ch)}
+  if(ww)r='(?<![\\p{L}\\p{N}_])(?:'+r+')(?![\\p{L}\\p{N}_])';return new RegExp(r,'gu')}
+function fxMatches(text,re){const out=[];re.lastIndex=0;let m;while((m=re.exec(text))){if(!m[0].length){re.lastIndex++;continue}out.push([m.index,m.index+m[0].length]);if(out.length>5000)break}return out}
+/* exact boxes (page units) for raw chars [a,b) of a PDF index */
+function fxRects(ix,a,b){const R=[];let k=a;if(!hlMeas)hlMeas=document.createElement('canvas').getContext('2d');const M=hlMeas;
+  while(k<b){const it=ix.ci[k];if(it<0){k++;continue}let e=k;while(e+1<b&&ix.ci[e+1]===it)e++;const I=ix.items[it],g=I.g;
+    if(g&&!g.rot&&g.w>0){M.font='100px '+g.fam;const str=I.str,tot=M.measureText(str).width||str.length;const W=t=>(M.measureText(t).width||t.length)/tot*g.w;
+      const x0=g.x+W(str.slice(0,ix.co[k])),x1=g.x+W(str.slice(0,ix.co[e]+1));const y0=g.base-g.asc*g.S,y1=g.base+g.desc*g.S;
+      const q=R[R.length-1];if(q&&Math.abs(q.y0-y0)<g.S*.3&&x0-q.x1<g.S*.6&&x0>=q.x0){q.x1=Math.max(q.x1,x1);q.y0=Math.min(q.y0,y0);q.y1=Math.max(q.y1,y1)}else R.push({x0,x1,y0,y1})}
+    k=e+1}
+  return R.map(q=>({x:q.x0-.6,y:q.y0-.4,w:q.x1-q.x0+1.2,h:q.y1-q.y0+.8}))}
+const FX_KIND={text:'Text box',pdftext:'Edited text',note:'Comment',mark:'Highlight note',stamp:'Stamp'};
+function fxClear(){FX.tok++;for(const id of FX.painted){const pv=E.views.get(id);if(pv&&pv.fx)pv.fx.replaceChildren()}FX.painted.clear();FX.hits=[];FX.cur=-1}
+function fxPaintPv(pv){if(!pv||!pv.inner||E.panel!=='find')return;const pg=E.pages.get(pv.id);if(!pg)return;const a=pg.aspect||PAGE_ASPECT;
+  const list=FX.hits.filter(x=>x.pid===pv.id);if(!list.length&&!FX.painted.has(pv.id))return;
+  let L=pv.fx;if(!L||L.parentNode!==pv.inner){L=pv.fx=h('div',{class:'fx-layer'});pv.inner.append(L)}
+  const els=[];for(const x of list){if(!x.rects)continue;for(const r of x.rects){const i=document.createElement('i');i.dataset.h=String(x.n);if(x.n===FX.cur)i.className='on';if(x.box)i.classList.add('box');
+      i.style.cssText=`left:${r.x/10}%;top:${r.y/(10*a)}%;width:${r.w/10}%;height:${r.h/(10*a)}%`;els.push(i)}}
+  L.replaceChildren(...els);FX.painted.add(pv.id)}
+function fxPaintVisible(){if(E.panel!=='find'||!FX.hits.length)return;const sc=E.scroller,top=sc.scrollTop-400,bot=sc.scrollTop+sc.clientHeight+400;
+  for(const id of E.order){const pv=E.views.get(id);if(!pv||FX.painted.has(id)||!pv.el.isConnected)continue;const t=pv.el.offsetTop;if(t+pv.el.offsetHeight>=top&&t<=bot)fxPaintPv(pv)}}
+function markHits(pv){if(pv)fxPaintPv(pv)}
+async function fxEnsureRects(x){if(x.rects)return;if(x.kind==='pdf'){const pg=E.pages.get(x.pid);if(!pg)return;const ix=await fxPdfIndex(pg);x.rects=fxRects(ix,x.a,x.b)}}
+async function fxSearch(){const tok=++FX.tok;for(const id of FX.painted){const pv=E.views.get(id);if(pv&&pv.fx)pv.fx.replaceChildren()}FX.painted.clear();FX.hits=[];FX.cur=-1;FX.done=false;FX.scanned=0;FX.capped=false;
+  const qn=fxNorm(FX.q,FX.cs).trim();findQ=FX.q;if(!qn){FX.done=true;fxRender();return}const re=fxRegex(qn,FX.ww);let lastUi=performance.now();const curPage=E.current||0;
+  for(let i=0;i<E.order.length;i++){const pid=E.order[i];const pg=E.pages.get(pid);if(!pg)continue;
+    if(pg.kind==='pdf'&&pg.assetId){try{const ix=await fxPdfIndex(pg);if(tok!==FX.tok)return;const key=(FX.cs?'c':'i');let N=ix.norm[key];if(!N)N=ix.norm[key]=fxNorm(ix.raw,FX.cs,true);
+        for(const [s,e] of fxMatches(N.s,re)){const a=N.m[s],b=N.m[e-1]+1;if(FX.hits.length>=FX_CAP)break;FX.hits.push({n:FX.hits.length,i,pid,kind:'pdf',a,b,src:ix.raw,label:''})}}catch(e){}}
+    const extra=[];for(const it of pg.items||[]){if(it.type!=='mark'&&it.text)extra.push([FX_KIND[it.type]||'Text',it.text,it]);if(it.note)extra.push([it.type==='mark'?'Highlight note':'Comment',it.note,it])}if(pg.ocr)extra.push(['Handwriting',pg.ocr,null]);
+    for(const [label,t,it] of extra){const N=fxNorm(t,FX.cs,true);for(const [s,e] of fxMatches(N.s,re)){const a=N.m[s],b=N.m[e-1]+1;
+      let rects=[];if(it&&typeof it.x==='number'&&typeof it.y==='number'){const w=+it.w||(it.type==='note'?26:120),hh=+it.h||(it.type==='note'?26:Math.max(16,(+it.size||14)*1.4));rects=[{x:it.x-2,y:it.y-2,w:w+4,h:hh+4}]}
+      FX.hits.push({n:FX.hits.length,i,pid,kind:'item',a,b,src:t,label,rects,box:true,item:it})}}
+    FX.scanned=i+1;if(FX.hits.length>=FX_CAP){FX.capped=true;break}if(performance.now()-lastUi>120){lastUi=performance.now();fxRender();await new Promise(r=>setTimeout(r,0));if(tok!==FX.tok)return}}
+  FX.done=true;
+  if(FX.hits.length){let k=FX.hits.findIndex(x=>x.i>=curPage);if(k<0)k=0;await fxGo(k,{scroll:false})}else fxRender();
+  await Promise.all(FX.hits.filter(x=>Math.abs(x.i-curPage)<3).map(fxEnsureRects));if(tok!==FX.tok)return;fxPaintVisible()}
+async function fxGo(k,opt={}){const H=FX.hits;if(!H.length)return;k=((k%H.length)+H.length)%H.length;const old=FX.cur;FX.cur=k;const x=H[k];
+  await fxEnsureRects(x);const pv=E.views.get(x.pid);
+  for(const id of new Set([old>=0&&H[old]?H[old].pid:null,x.pid]))if(id){const v=E.views.get(id);if(v){if(FX.painted.has(id)||id===x.pid){await Promise.all(H.filter(y=>y.pid===id).map(fxEnsureRects));fxPaintPv(v)}}}
+  fxRender(true);
+  if(opt.scroll!==false&&pv){const el=pv.fx&&pv.fx.querySelector('i.on');const sc=E.scroller;
+    if(el){const r=el.getBoundingClientRect(),sr=sc.getBoundingClientRect();const dy=r.top-sr.top-sr.height*.36,dx=(r.left<sr.left+20||r.right>sr.right-20)?r.left-sr.left-sr.width*.4:0;
+      const far=Math.abs(dy)>sr.height*3;sc.scrollBy({top:dy,left:dx,behavior:far?'auto':'smooth'})}else scrollToPage(x.i);
+    pv.el.classList.remove('flash');void pv.el.offsetWidth;pv.el.classList.add('flash');setTimeout(fxPaintVisible,450)}}
+function fxSnip(x){const t=x.src;const a=Math.max(0,x.a-48),b=Math.min(t.length,x.b+70);const cl=s=>s.replace(/\s+/g,' ');
+  return h('div',{class:'fx-snip'},a>0?'…':'',cl(t.slice(a,x.a)),h('mark',null,cl(t.slice(x.a,x.b))),cl(t.slice(x.b,b)),b<t.length?'…':'')}
+function fxRender(keepList){if(!FX.cnt)return;const H=FX.hits;const n=H.length;
+  FX.cnt.textContent=!FX.q.trim()?'':n?((FX.cur>=0?(FX.cur+1)+' of ':'')+n+(FX.done&&!FX.capped?'':'+')):(FX.done?'No matches':'…');FX.cnt.classList.toggle('none',FX.done&&!!FX.q.trim()&&!n);
+  for(const b of FX.P0.querySelectorAll('.fx-nav'))b.disabled=!n;
+  const L=FX.list;if(!L)return;
+  const sig=FX.tok+':'+n+':'+FX.done;if(keepList&&L.dataset.sig===sig){for(const r of L.querySelectorAll('.res.on'))r.classList.remove('on');const r=L.querySelector(`.res[data-h="${FX.cur}"]`);if(r){r.classList.add('on');r.scrollIntoView({block:'nearest'})}return}
+  L.dataset.sig=sig;L.innerHTML='';
+  if(!FX.q.trim()){L.append(h('p',{class:'fx-tip'},'Search words, phrases, single letters, numbers or symbols. Finds PDF text, text boxes, comments, highlight notes and converted handwriting.'),
+      h('p',{class:'fx-tip'},'Enter = next match · Shift+Enter = previous · Ctrl+G also works.'));return}
+  if(!FX.done)L.append(h('p',{class:'thinking',style:{margin:0}},'Searching… page '+FX.scanned+' of '+E.order.length));
+  if(FX.done&&!n){L.append(h('p',{class:'fx-tip'},'No matches for “'+FX.q.trim()+'”.'+(FX.ww||FX.cs?' Try turning off '+[FX.cs?'Match case':null,FX.ww?'Whole words':null].filter(Boolean).join(' and ')+'.':'')));
+    if(E.order.some(id=>{const p=E.pages.get(id);return p&&p.kind!=='pdf'&&(p.strokes||[]).length&&!p.ocr}))L.append(h('p',{class:'fx-tip'},'Handwriting can be searched after you convert it (More › Convert handwriting on this page).'));return}
+  const MAX=400;let lastPage=-1;const per=new Map();for(const y of H)per.set(y.i,(per.get(y.i)||0)+1);
+  for(const x of H.slice(0,MAX)){if(x.i!==lastPage){lastPage=x.i;const c=per.get(x.i);L.append(h('div',{class:'fx-pg'},'Page '+(x.i+1),h('span',null,c+' match'+(c===1?'':'es'))))}
+    L.append(h('div',{class:'res'+(x.n===FX.cur?' on':''),dataset:{h:String(x.n)},role:'button',tabindex:'0',onclick:()=>{fxGo(x.n);if(innerWidth<700)fxMini(true)}},x.label?h('div',{class:'pn'},x.label):null,fxSnip(x)))}
+  if(n>MAX)L.append(h('p',{class:'fx-tip'},'Showing the first '+MAX+' of '+n+'. Use ↑ ↓ to step through all of them.'));
+  const r=L.querySelector('.res.on');if(r&&keepList)r.scrollIntoView({block:'nearest'})}
+function fxMini(on){FX.mini=on;if(E.panelEl)E.panelEl.classList.toggle('fx-mini',on)}
+function findPanel(P0,head){FX.P0=P0;P0.classList.add('fx-panel');P0.classList.toggle('fx-mini',FX.mini&&innerWidth<700);
+  try{const s=String(getSelection()||'').trim();if(s&&s.length<=120&&!/\n/.test(s)&&E.tool==='select')FX.q=s}catch(e){}
+  const inp=FX.inp=h('input',{class:'input',id:'find-q',type:'search',placeholder:'Find in this document',value:FX.q,'aria-label':'Find in this document',autocomplete:'off',spellcheck:'false',enterkeyhint:'search'});
+  const cnt=FX.cnt=h('span',{class:'fx-cnt','aria-live':'polite'});
+  const nav=(dir,lab,icn,c)=>h('button',{class:'ib fx-nav '+c,'aria-label':lab,title:lab,onclick:()=>{fxGo(FX.cur+dir)}},ico(icn));
+  const tog=(k,lab,tip)=>h('button',{class:'fx-tog'+(FX[k]?' on':''),'aria-pressed':FX[k]?'true':'false',title:tip,onclick:e=>{FX[k]=!FX[k];e.currentTarget.classList.toggle('on',FX[k]);e.currentTarget.setAttribute('aria-pressed',String(FX[k]));fxSearch()}},lab);
+  const hd=head('Find');hd.insertBefore(h('button',{class:'ib fx-listbtn','aria-label':'Show or hide the list of matches',title:'List of matches',onclick:()=>fxMini(!FX.mini)},ico('list')),hd.lastChild);
+  FX.list=h('div',{class:'pbody fx-list'});
+  P0.append(hd,h('div',{class:'fx-bar'},h('div',{class:'fx-field'},inp,cnt),nav(-1,'Previous match (Shift+Enter)','caret','up'),nav(1,'Next match (Enter)','caret','down')),
+    h('div',{class:'fx-opts'},tog('cs','Aa','Match case'),tog('ww','Whole words','Whole words only (so “ion” doesn’t match “ionic”)')),FX.list);
+  const run=debounce(()=>{FX.q=inp.value;fxSearch()},180);
+  inp.addEventListener('input',run);
+  inp.addEventListener('keydown',e=>{const mod=e.ctrlKey||e.metaKey;
+    if(e.key==='Enter'){e.preventDefault();if(run.flush&&FX.q!==inp.value){run.flush();return}fxGo(FX.cur+(e.shiftKey?-1:1))}
+    else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();togglePanel('find')}
+    else if(mod&&e.key.toLowerCase()==='f'){e.preventDefault();inp.select()}
+    else if(mod&&e.key.toLowerCase()==='g'||e.key==='F3'){e.preventDefault();fxGo(FX.cur+(e.shiftKey?-1:1))}});
+  if(E.scroller&&FX.sc!==E.scroller){FX.sc=E.scroller;let raf=0;E.scroller.addEventListener('scroll',()=>{if(E.panel!=='find'||raf)return;raf=requestAnimationFrame(async()=>{raf=0;
+      const sc=E.scroller,top=sc.scrollTop-400,bot=sc.scrollTop+sc.clientHeight+400;const need=FX.hits.filter(x=>!x.rects&&(()=>{const pv=E.views.get(x.pid);return pv&&pv.el.offsetTop+pv.el.offsetHeight>=top&&pv.el.offsetTop<=bot})());
+      if(need.length){await Promise.all(need.slice(0,3000).map(fxEnsureRects));for(const x of need)FX.painted.delete(x.pid)}fxPaintVisible()})},{passive:true})}
+  fxRender();fxSearch();setTimeout(()=>{inp.focus();inp.select()},20)}
 /* ---------- Ask Claude (Nov 27): hand-off from the GitHub / Home Screen Folio ----------
    Outside Claude there is no Claude connection here, so this hands the question over: it builds a prompt from this page
    (or the whole document, or what you selected) and opens Claude with it prefilled (claude.ai/new?q=…), on your own
