@@ -747,6 +747,77 @@ a.btn{text-decoration:none}
 body:has(.menu) .fo-pill{opacity:0;pointer-events:none}
 /* phones: fewer, quicker card animations so the list is ready sooner */
 @media (max-width:600px){.card.in{animation-duration:.4s}}
+
+/* ---------- v12 (Dec 19): motion from the Primary Quiz App, in Folio's blues ---------- */
+:root{--ease:cubic-bezier(.2,.85,.25,1);--spring:cubic-bezier(.34,1.56,.64,1);--sky:#38BDF8;--peri:#7C8CFF}
+#app{position:relative;z-index:1}
+.main{background:transparent}
+/* drifting colour fields: no blur filter, transform only, paused when the library isn't showing */
+.lib-fx{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;display:none;background:var(--bg);animation:fade .9s ease}
+body:has(.lib) .lib-fx{display:block}
+.lib-fx i{position:absolute;width:640px;height:640px;border-radius:50%}
+/* ambient motion (drift, logo shine) starts once Folio has loaded and is idle, so it never slows the start */
+body.fx-on .lib-fx i{animation:fxDrift 28s ease-in-out infinite alternate;will-change:transform}
+/* the drifting colours and the logo shine hold still while you scroll, so scrolling costs exactly what it did before */
+body.lib-scrolling .lib-fx i,body.lib-scrolling .brand .mark::after{animation-play-state:paused}
+.lib-fx .b1{background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 24%,transparent),transparent);top:-300px;right:-180px}
+.lib-fx .b2{background:radial-gradient(closest-side,color-mix(in srgb,var(--sky) 18%,transparent),transparent);bottom:-320px;left:18%}
+body.fx-on .lib-fx .b2{animation-duration:33s;animation-delay:-11s}
+.lib-fx .b3{background:radial-gradient(closest-side,color-mix(in srgb,var(--peri) 16%,transparent),transparent);top:30%;left:-260px}
+body.fx-on .lib-fx .b3{animation-duration:39s;animation-delay:-19s}
+.lib-fx::after{content:"";position:absolute;inset:0;background-image:radial-gradient(color-mix(in srgb,var(--ink) 8%,transparent) 1px,transparent 1.2px);background-size:26px 26px;-webkit-mask-image:linear-gradient(to bottom,#000,transparent 65%);mask-image:linear-gradient(to bottom,#000,transparent 65%)}
+@keyframes fxDrift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(80px,50px) scale(1.08)}100%{transform:translate(-40px,90px) scale(1.15)}}
+/* title in a blue gradient */
+.topbar h1{background:linear-gradient(100deg,var(--ink) 30%,var(--accent) 70%,var(--sky));-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:2px}
+/* logo: a shine sweeps across every few seconds */
+.brand .mark{position:relative;overflow:hidden;transition:transform .3s var(--spring)}
+.brand .mark::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.6) 50%,transparent 65%);transform:translateX(-120%)}
+body.fx-on .brand .mark::after{animation:fxSheen 4.5s ease-in-out infinite 1.2s;will-change:transform}
+.brand:active .mark{transform:scale(.9)}
+@keyframes fxSheen{0%,60%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
+/* springy buttons, with a shine across the main button */
+.btn{position:relative;overflow:hidden;border-radius:12px;transition:transform .28s var(--spring),background .2s,border-color .2s,box-shadow .25s}
+.btn:active{transform:scale(.94)}
+.btn.primary::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.38) 50%,transparent 70%);transform:translateX(-130%);transition:transform .8s var(--ease);pointer-events:none}
+@media (hover:hover){.btn.primary:hover::after{transform:translateX(130%)}}
+.ib{transition:transform .28s var(--spring),background .15s,color .15s}
+.ib svg{transition:transform .45s var(--spring)}
+@media (hover:hover){.ib:hover svg{transform:scale(1.12)}.row:hover svg{transform:scale(1.15) rotate(-8deg)}}
+.row svg{transition:transform .35s var(--spring)}
+.row{overflow:hidden}
+.row.pick{animation:fxTab .45s var(--spring)}
+@keyframes fxTab{0%{transform:scale(.92)}100%{transform:scale(1)}}
+/* tap ripple */
+.rpl{position:absolute;border-radius:50%;pointer-events:none;background:currentColor;opacity:.2;transform:scale(0);animation:fxRpl .6s var(--ease) forwards}
+@keyframes fxRpl{to{transform:scale(1);opacity:0}}
+/* cards rise in like the quiz's screens, and spring when pressed */
+.card.in{animation:cardin .6s var(--ease) both}
+@keyframes cardin{from{opacity:0;transform:translateY(18px) scale(.985)}}
+.card .cover{transition:transform .35s var(--spring),box-shadow .3s ease}
+.card:active .cover{transform:scale(.95);transition:transform .15s ease}
+.card.in .cover .badge{animation:fxBadge .55s var(--spring) backwards .25s}
+@keyframes fxBadge{from{transform:scale(0)}}
+.cover .star{transition:transform .35s var(--spring),color .2s}
+.card.in .cover .star.on svg{animation:fxStar .5s var(--spring)}
+@keyframes fxStar{0%{transform:scale(.4) rotate(-30deg)}100%{transform:none}}
+/* toasts, menus and dialogs spring in */
+.toast{animation:fxToast .5s var(--spring)}
+@keyframes fxToast{from{opacity:0;transform:translateY(24px) scale(.9)}}
+.toast .bar i{position:relative;overflow:hidden}
+.toast .bar i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);transform:translateX(-100%);animation:fxShine 2.2s ease-in-out infinite}
+@keyframes fxShine{60%,100%{transform:translateX(100%)}}
+.menu{animation:fxMenu .3s var(--spring)}
+@keyframes fxMenu{from{opacity:0;transform:translateY(-6px) scale(.92)}}
+.dlg{animation:fxDlg .45s var(--spring)}
+@keyframes fxDlg{from{opacity:0;transform:scale(.88) translateY(20px)}}
+/* PDF pages and screens use the quiz's easing */
+.lib.enter .main>*{animation:screenin .55s var(--ease) both}
+.ed.enter .ed-top{animation:barin .5s var(--ease) both}
+@media (prefers-reduced-motion:reduce){
+  .lib-fx i,.brand .mark::after,.toast .bar i::after{animation:none!important}
+  .rpl{display:none}
+  @keyframes cardin{from{opacity:0}}@keyframes fxToast{from{opacity:0}}@keyframes fxMenu{from{opacity:0}}@keyframes fxDlg{from{opacity:0}}@keyframes fxTab{from{opacity:.6}}@keyframes fxBadge{from{opacity:0}}@keyframes fxStar{from{opacity:.4}}
+}
 </style>
 <div id="app"></div>
 <div class="toasts" id="toasts"></div>
@@ -4431,15 +4502,28 @@ function longPress(el,fn){let t=0,x=0,y=0,fired=false;const cancel=()=>{clearTim
   el.addEventListener('touchend',e=>{cancel();if(fired&&e.cancelable)e.preventDefault()});el.addEventListener('touchcancel',cancel);
   el.addEventListener('click',e=>{if(fired){fired=false;e.stopPropagation();e.preventDefault()}},true);
   el.addEventListener('contextmenu',e=>{if(COARSE)e.preventDefault()})}
-function renderLibrary(){
+/* drifting colour fields behind the library (from the Primary Quiz App): made once and kept, so redrawing the library
+   never restarts them; shown only while the library is on screen; transform-only, so the graphics chip moves them */
+let fxMade=false;function libFx(){if(fxMade)return;fxMade=true;
+  /* made after Folio has loaded and is idle, then faded in, so it adds nothing to the time Folio takes to open */
+  const make=()=>{if(libScrollT){setTimeout(make,400);return}/* never while you're scrolling */const fx=h('div',{class:'lib-fx','aria-hidden':'true'},h('i',{class:'b1'}),h('i',{class:'b2'}),h('i',{class:'b3'}));document.body.prepend(fx);document.body.classList.add('fx-on')};
+  setTimeout(()=>('requestIdleCallback' in window?requestIdleCallback(make,{timeout:2500}):make()),1200)}
+/* a soft ripple from the point you press, on buttons, side rows and menu items (from the Primary Quiz App) */
+const RIPPLE_SEL='.btn,.row,.menu button,.chip';
+document.addEventListener('pointerdown',e=>{if(e.button>0)return;const el=e.target.closest&&e.target.closest(RIPPLE_SEL);if(!el||el.closest('.pages,.tools,.float,.fmtbar'))return;
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const r=el.getBoundingClientRect(),d=Math.max(r.width,r.height)*2.2;
+  const sp=document.createElement('span');sp.className='rpl';sp.style.cssText='width:'+d+'px;height:'+d+'px;left:'+(e.clientX-r.left-d/2)+'px;top:'+(e.clientY-r.top-d/2)+'px';
+  el.append(sp);setTimeout(()=>sp.remove(),650)},{passive:true});
+let libScrollT=0;function libScrolling(){if(!libScrollT)document.body.classList.add('lib-scrolling');clearTimeout(libScrollT);libScrollT=setTimeout(()=>{libScrollT=0;document.body.classList.remove('lib-scrolling')},180)}
+function renderLibrary(){libFx();
   const keepScroll=$('.shelf')?.scrollTop||0;
   app.innerHTML='';const lib=h('div',{class:'lib'+(S.selMode?' selmode':'')});
   lib.append(renderSide(),h('div',{class:'side-scrim',onclick:()=>$('#side')?.classList.remove('open')}),renderMain());app.append(lib);sideSwipe(lib);
-  const sh=$('.shelf');if(sh)sh.scrollTop=keepScroll;
+  const sh=$('.shelf');if(sh){sh.scrollTop=keepScroll;sh.addEventListener('scroll',libScrolling,{passive:true})}
 }
 function setView(v){libAnim();S.view=v;setPref('view',v);S.sel.clear();S.selMode=false;$('.side')?.classList.remove('open');renderLibrary()}
 function sideRow({icon,label,n,on,onclick,dot,more,depth=0,caret,dropFolder,drag}){
-  const r=h('div',{class:'row'+(on?' on':''),style:{paddingLeft:(8+depth*14)+'px'},onclick,role:'button',tabindex:'0',onkeydown:e=>{if(e.key==='Enter')onclick(e)}});
+  const r=h('div',{class:'row'+(on?' on':'')+(on&&libAnimAt&&performance.now()-libAnimAt<250?' pick':''),style:{paddingLeft:(8+depth*14)+'px'},onclick,role:'button',tabindex:'0',onkeydown:e=>{if(e.key==='Enter')onclick(e)}});
   if(caret!==undefined)r.append(caret||h('span',{style:{width:'18px',flex:'none'}}));
   if(icon)r.append(ico(icon));if(dot)r.append(h('span',{class:'dot',style:{'--c':dot}}));
   r.append(h('span',{class:'lbl'},label));if(n!=null)r.append(h('span',{class:'n'},n));
