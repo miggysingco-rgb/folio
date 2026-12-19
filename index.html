@@ -583,8 +583,10 @@ a.btn{text-decoration:none}
 .seg .btn{height:30px;border:0;background:transparent;font-size:13px;padding:0 10px;gap:6px}
 .seg .btn.on{background:var(--surface);color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.14)}
 .pg{contain:layout style}
-.pg-skel{position:absolute;inset:0;z-index:1;background:linear-gradient(100deg,#F4F6F9 30%,#E8ECF1 50%,#F4F6F9 70%);background-size:300% 100%;animation:skel 1.3s ease-in-out infinite}
-@keyframes skel{from{background-position:100% 0}to{background-position:0 0}}
+.pg-skel{position:absolute;inset:0;z-index:1;background:#F4F6F9;overflow:hidden}
+.pg-skel::before{content:"";position:absolute;top:0;bottom:0;left:0;width:300%;background:linear-gradient(100deg,#F4F6F9 30%,#E8ECF1 50%,#F4F6F9 70%)}
+.pg.near .pg-skel::before{animation:skel 1.3s ease-in-out infinite}
+@keyframes skel{from{transform:translateX(-66.6667%)}to{transform:translateX(0)}}
 .page-ind{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);background:rgba(22,32,43,.72);transition:opacity .35s}
 .page-ind.idle{opacity:0}
 .float{border-radius:13px;padding:5px;animation:pop .14s ease;align-items:center}
@@ -601,7 +603,7 @@ a.btn{text-decoration:none}
 .row.on::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--accent)}
 .toast{border-radius:12px}
 .toast .bar{height:3px;border-radius:2px;background:rgba(255,255,255,.25);overflow:hidden;min-width:80px;flex:1}
-.toast .bar i{display:block;height:100%;background:#fff;transition:width .25s}
+.toast .bar i{display:block;height:100%;width:100%;background:#fff;transform:scaleX(0);transform-origin:0 50%;transition:transform .25s}
 @media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 
 /* text boxes (Add text) and edited PDF text */
@@ -641,7 +643,7 @@ a.btn{text-decoration:none}
 </style>
 <div id="app"></div>
 <div class="toasts" id="toasts"></div>
-<script>!function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"function"==typeof define&&define.amd?define(["exports"],e):e((t=t||self).PDFLib={})}(this,(function(t){"use strict";
+<script type="text/plain" id="folio-pdflib">!function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"function"==typeof define&&define.amd?define(["exports"],e):e((t=t||self).PDFLib={})}(this,(function(t){"use strict";
 /*! *****************************************************************************
     Copyright (c) Microsoft Corporation. All rights reserved.
     Licensed under the Apache License, Version 2.0 (the "License"); you may not use
@@ -4138,8 +4140,8 @@ const app=document.getElementById('app');
 /* ================= toasts, menus, dialogs ================= */
 function toast(msg,kind,ms=3200){const t=h('div',{class:'toast'+(kind==='err'?' err':'')},msg);$('#toasts').append(t);setTimeout(()=>{t.style.opacity='0';t.style.transition='opacity .3s';setTimeout(()=>t.remove(),300)},ms);return t}
 /* a long-running toast with a progress bar: p.set('Uploading…', 0.4) */
-function progressToast(msg){const lab=h('span',null,msg),bar=h('i',{style:{width:'0%'}});const t=toast(h('span',{style:{display:'flex',flexDirection:'column',gap:'6px',flex:1}},lab,h('span',{class:'bar'},bar)),null,600000);
-  return{el:t,set(m,f){if(m)lab.textContent=m;if(f!=null)bar.style.width=Math.round(clamp(f,0,1)*100)+'%'},done(){t.remove()}}}
+function progressToast(msg){const lab=h('span',null,msg),bar=h('i');const t=toast(h('span',{style:{display:'flex',flexDirection:'column',gap:'6px',flex:1}},lab,h('span',{class:'bar'},bar)),null,600000);
+  return{el:t,set(m,f){if(m)lab.textContent=m;if(f!=null)bar.style.transform='scaleX('+(Math.round(clamp(f,0,1)*100)/100)+')'},done(){t.remove()}}}
 function errText(e){const c=e&&e.code;return({quota_exceeded:'Storage is full. Delete some notes or pages and try again.',invalid_argument:'That change could not be saved (it may be too large).',resource_exhausted:'Saving too fast. Give it a second.',revoked:'Access to this notebook changed. Reload the page.',not_granted:'This view cannot save notes.',too_large:'That file is over 75 MB.',too_large_img:'Images can be up to 20 MB.',unsupported_type:'That file type is not supported. Use PDF, PNG, JPG or WebP.',quota_or_state:'Folio’s file storage is full. Delete some PDFs or apps you no longer need and try again.',rate_limited:'Too many requests. Try again in a moment.',page_full:'This page is full. Add a new page to keep writing.'})[c]||(e&&e.message)||'Something went wrong.'}
 let menuEl=null;
 function closeMenu(){if(menuEl){menuEl.remove();menuEl=null;document.removeEventListener('pointerdown',menuOutside,true)}}
@@ -4268,7 +4270,7 @@ async function boot(){
   S.ttsP=c.use('tts').then(v=>(S.tts=v),()=>null);
   ['assets','user','sample','downloads'].forEach(n=>c.use(n).then(v=>{S[n]=v;if(n==='user'&&v){v.id().then(i=>S.uid=i).catch(()=>{});
     Promise.resolve(v.can&&v.can('data.write')).then(w=>{if(w===false){S.canWrite=false;render()}}).catch(()=>{})}
-    if(S.route.name==='lib')renderLibrary()}).catch(()=>{}));
+    scheduleLib()}).catch(()=>{}));
   S.db=await dbP;
   if(!S.db){S.offline=true;S.loaded=true;render();return}
   let got=0;const done=()=>{if(++got===3){S.loaded=true;openFromHash();setTimeout(()=>bmBackfill().catch(e=>console.warn(e)),3000)}};const seen={};
@@ -4589,19 +4591,19 @@ async function combineDialog(ids){const notes=ids.map(id=>S.notes.get(id)).filte
   try{const all=[];for(const n of order){const pages=await getPages(n.id);for(const pid of n.pageIds||[]){const p=pages.get(pid);if(p){const c=clone(p);delete c.id;all.push(c)}}}
     const id=await createNote({title:r.t,kind:'pages',origin:'combined',cover:'page',folderId:fsel.value||null,subjectId:order[0].subjectId||null},all);t.remove();S.selMode=false;S.sel.clear();toast('Combined '+all.length+' pages');await waitNote(id);openNote(id)}catch(e){t.remove();toast(errText(e),'err')}}
 /* ================= page rendering (shared by editor, thumbnails, export) ================= */
-const PDFJS_URL=window.__FO.lib('pdfjs');
-const PDFJS_WORKER=window.__FO.lib('worker');
+/* made when a PDF is first needed, not at launch (saves copying about 1.8 MB of code every time Folio opens) */
+let PDFJS_URL=null,PDFJS_WORKER=null;const pdfjsUrl=()=>PDFJS_URL||(PDFJS_URL=window.__FO.lib('pdfjs')),pdfjsWorkerUrl=()=>PDFJS_WORKER||(PDFJS_WORKER=window.__FO.lib('worker'));
 let pdfjsP=null,PDF_WORKER_ON=false;
 /* pdf.js parses in a real background worker when the page allows it (keeps scrolling and writing smooth); otherwise it falls back to the main thread */
 async function pdfWorkerPort(){try{if(typeof Worker==='undefined')return null;
     const ok=await new Promise(res=>{let w;try{w=new Worker(URL.createObjectURL(new Blob(['postMessage(1)'],{type:'text/javascript'})))}catch(e){res(false);return}
       const t=setTimeout(()=>{try{w.terminate()}catch(_){}res(false)},2500);w.onmessage=()=>{clearTimeout(t);w.terminate();res(true)};w.onerror=()=>{clearTimeout(t);res(false)}});
-    if(!ok)return null;const src=await (await fetch(PDFJS_WORKER)).text();const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
+    if(!ok)return null;const url=pdfjsWorkerUrl();
     return await new Promise(res=>{let w;try{w=window.__FO.pdfWorker(url)}catch(e){res(null);return}const t=setTimeout(()=>{try{w.terminate()}catch(_){}res(null)},8000);
       const on=e=>{if(e.data&&e.data.action==='ready'){clearTimeout(t);w.removeEventListener('message',on);res(w)}};w.addEventListener('message',on);w.addEventListener('error',()=>{clearTimeout(t);res(null)})})}catch(e){return null}}
 let PDF_PORT=null,pdfReleasing=null,PDF_GEN=0;
-function pdfjs(){if(!pdfjsP)pdfjsP=(async()=>{if(pdfReleasing)await pdfReleasing;const lib=await import(PDFJS_URL);const port=await pdfWorkerPort();
-    if(port)lib.GlobalWorkerOptions.workerPort=port;else{const w=await import(PDFJS_WORKER);globalThis.pdfjsWorker=w;lib.GlobalWorkerOptions.workerSrc=PDFJS_WORKER}
+function pdfjs(){if(!pdfjsP)pdfjsP=(async()=>{if(pdfReleasing)await pdfReleasing;const lib=await import(pdfjsUrl());const port=await pdfWorkerPort();
+    if(port)lib.GlobalWorkerOptions.workerPort=port;else{const w=await import(pdfjsWorkerUrl());globalThis.pdfjsWorker=w;lib.GlobalWorkerOptions.workerSrc=pdfjsWorkerUrl()}
     PDF_PORT=port;PDF_WORKER_ON=!!port;return lib})().catch(e=>{pdfjsP=null;throw e});return pdfjsP}
 const pdfCache=new Map(),pdfText=new Map();
 /* frees everything pdf.js holds (all open PDFs and the PDF worker) — done before a study app runs, so the app gets the
@@ -4825,12 +4827,14 @@ function open(note){if(E.nid)close();reset();E.note=note;E.nid=note.id;E.order=(
   const body=h('div',{class:'ed-body'});E.thumbsEl=h('aside',{class:'thumbs','aria-label':'Pages'});E.thumbsEl.hidden=!E.showThumbs;
   E.scroller=h('div',{class:'scroller'});E.pagesEl=h('div',{class:'pages'});E.scroller.append(E.pagesEl);E.ind=h('div',{class:'page-ind'},'');
   body.append(E.thumbsEl,E.scroller,E.ind);E.body=body;E.root.append(body);applyRootClass();
-  E.io=new IntersectionObserver(ents=>{for(const en of ents){const pv=E.views.get(en.target.dataset.id);if(!pv)continue;pv.visible=en.isIntersecting;if(en.isIntersecting)queueRender(pv);else{if(pv.task){try{pv.task.cancel()}catch(_){}}freePage(pv)}}},{root:E.scroller,rootMargin:COARSE?'900px 0px':'1300px 0px'});
+  E.io=new IntersectionObserver(ents=>{for(const en of ents){const pv=E.views.get(en.target.dataset.id);if(!pv)continue;pv.visible=en.isIntersecting;pv.el.classList.toggle('near',en.isIntersecting);if(en.isIntersecting)queueRender(pv);else{if(pv.task){try{pv.task.cancel()}catch(_){}}freePage(pv)}}},{root:E.scroller,rootMargin:COARSE?'900px 0px':'1300px 0px'});
   E.tio=new IntersectionObserver(ents=>{for(const en of ents)if(en.isIntersecting)drawThumb(en.target.dataset.id)},{root:E.thumbsEl,rootMargin:'300px'});
   E.scroller.addEventListener('scroll',onScroll,{passive:true});gestureSetup(E.scroller);handSetup(E.scroller);E.root.classList.toggle('fingerdraw',fingerDraws());
   E.scroller.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();wheelZoom(e)}},{passive:false});
   document.addEventListener('keydown',onKey);document.addEventListener('keyup',onKeyUp);addEventListener('blur',spaceOff);document.addEventListener('selectionchange',onSelChange);addEventListener('resize',onResize);
   E.pagesEl.append(h('div',{class:'empty',style:{padding:'60px'}},h('div',{class:'av-load',style:{position:'static'}},h('span',{class:'spin'}),'Opening pages…')));
+  /* a PDF starts its reader while the page list is still loading, instead of after the first page is laid out */
+  if(note.origin==='pdf')pdfjs().catch(()=>{});
   if(S.db)E.unsub=S.db.collection('notes/'+E.nid+'/pages').limit(1000).onSnapshot(onPagesSnap,err=>toast(errText(err),'err'));}
 function close(){if(!E.nid)return;try{commitEdit()}catch(e){}try{flush()}catch(e){}E.unsub&&E.unsub();E.io&&E.io.disconnect();E.tio&&E.tio.disconnect();document.removeEventListener('keydown',onKey);document.removeEventListener('keyup',onKeyUp);removeEventListener('blur',spaceOff);E.spaceHand=false;document.removeEventListener('selectionchange',onSelChange);removeEventListener('resize',onResize);
   hideFloat();closePop();hideFmtBar();laserReset();cmClose();E.nid=null;
@@ -4843,6 +4847,8 @@ function onNotes(){const n=S.notes.get(E.nid);if(!n){toast('This note was delete
   const ids=n.pageIds||[];if(ids.join()!==E.order.join()){E.order=ids.slice();buildPages()}}
 /* page updates from the cloud; pages whose ink is split across part documents are put back together first */
 function onPagesSnap(snap){const nid=E.nid,first=E.firstLoad;E.firstLoad=false;const list=[];
+  /* first load: start reading the PDF file now, while the pages are put together and laid out */
+  if(first){for(const ch of snap.docChanges()){const d=ch.type!=='removed'&&ch.doc.data();if(d&&d.kind==='pdf'&&d.assetId){loadPdf(d.assetId).catch(()=>{});break}}}
   for(const ch of snap.docChanges()){const id=ch.doc.id;if(ch.type==='removed'){list.push({id,removed:true});continue}
     if(E.dirty.has(id)||(ch.doc.metadata.hasPendingWrites&&E.pages.has(id)))continue;const data=ch.doc.data();const json=JSON.stringify(data);
     if(E.pages.has(id)&&E.lastSaved.get(id)===json)continue;list.push({id,data,json})}
@@ -6470,8 +6476,8 @@ async function splitDialog(preIds){flush();if(E.editing)commitEdit();const order
     if(goDl){goDl.lastChild.textContent=P.length>1?'Download '+P.length+' PDFs (.zip)':'Download PDF';goDl.disabled=!P.length||busy;
       if(goSave){goSave.lastChild.textContent=P.length>1?'Save '+P.length+' to Folio':'Save to Folio';goSave.disabled=!P.length||busy}}}
   const pagesOf=p=>p.idx.map(i=>E.pages.get(order[i])).filter(Boolean).map(pg=>st.keep?pg:Object.assign({},pg,{strokes:[],inkParts:[],items:(pg.items||[]).filter(x=>!SPX_KEEP_OFF.has(x.type))}));
-  async function run(kind){const P=parts();if(!P.length||busy)return;if(kind==='dl'&&!window.PDFLib){toast('The PDF tools did not load. Check your connection and reload.','err');return}
-    busy=true;paint();const K=P.length;const pt=progressToast(kind==='dl'?'Building '+K+' PDF'+(K===1?'':'s')+'…':'Saving '+K+' document'+(K===1?'':'s')+'…');
+  async function run(kind){const P=parts();if(!P.length||busy)return;if(kind==='dl'&&!window.PDFLib&&!(await needPdfLib().catch(()=>null))){toast('The PDF tools did not load. Check your connection and reload.','err');return}
+    if(busy)return;busy=true;paint();const K=P.length;const pt=progressToast(kind==='dl'?'Building '+K+' PDF'+(K===1?'':'s')+'…':'Saving '+K+' document'+(K===1?'':'s')+'…');
     try{if(kind==='dl'){const files=[];const srcs=new Map();const used=new Set();
         for(let k=0;k<K;k++){const p=P[k];const prog={set:(m,f)=>pt.set((K>1?'File '+(k+1)+' of '+K+': ':'')+(m||''),(k+(f||0))/K),done(){}};
           const bytes=await exportNotePdf({title:p.name},pagesOf(p),{ret:true,prog,summary:false,srcs});if(!bytes)throw new Error('The PDF could not be built.');
@@ -6852,7 +6858,12 @@ function appMenu(btn,n,inViewer){const items=[
 const safeName=s=>(String(s||'document').replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim()||'document').slice(0,120);
 /* edited PDF text and whiteouts are written as real PDF text and shapes (sharp and selectable); ink and other marks go on top as one image.
    Pages with redactions, or whose source page is rotated, are flattened into an image so nothing underneath survives. */
-async function exportNotePdf(note,pages,opt){opt=opt||{};if(!window.PDFLib){toast('The PDF tools did not load. Check your connection and reload.','err');return}
+/* the PDF tools (pdf-lib) are only needed for exporting and splitting, so they are kept as text in the page and started the first time
+   they are needed, instead of on every launch (about 0.5 MB of code less to run when Folio opens) */
+function needPdfLib(){if(window.PDFLib)return Promise.resolve(window.PDFLib);if(!needPdfLib.p)needPdfLib.p=new Promise((res,rej)=>{const el=document.getElementById('folio-pdflib');if(!el){rej(new Error('PDF tools missing'));return}
+  const url=URL.createObjectURL(new Blob([el.textContent],{type:'text/javascript'}));const sc=document.createElement('script');const end=ok=>{URL.revokeObjectURL(url);if(ok&&window.PDFLib)res(window.PDFLib);else rej(new Error('PDF tools did not start'))};
+  sc.onload=()=>end(true);sc.onerror=()=>end(false);sc.src=url;document.head.append(sc)}).catch(e=>{needPdfLib.p=null;throw e});return needPdfLib.p}
+async function exportNotePdf(note,pages,opt){opt=opt||{};if(!window.PDFLib&&!(await needPdfLib().catch(()=>null))){toast('The PDF tools did not load. Check your connection and reload.','err');return}
   if(!pages.length){toast('Nothing to export yet.');return}if(Ed.state&&Ed.state.nid)Ed.commit();
   const t=opt.prog||progressToast('Building PDF ('+pages.length+' page'+(pages.length===1?'':'s')+')…');
   try{const {PDFDocument,degrees,rgb,StandardFonts}=PDFLib;const out=await PDFDocument.create();out.setTitle(note.title||'Document');out.setCreator('Folio');const srcs=opt.srcs||new Map();const comments=[];const fonts={};
