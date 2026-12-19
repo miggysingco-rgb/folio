@@ -509,8 +509,8 @@ body:has(.ed) .fo-pill{display:none}
 
 @media (max-width:820px){
   .lib{grid-template-columns:minmax(0,1fr)}
-  .side{position:fixed;z-index:80;left:0;top:0;bottom:0;width:min(300px,86vw);transform:translateX(-102%);transition:transform .22s ease;box-shadow:0 0 60px rgba(0,0,0,.35)}
-  .side.open{transform:none}
+  .side{position:fixed;z-index:80;left:0;top:0;bottom:0;width:min(300px,86vw);transform:translateX(-102%);transition:transform .26s cubic-bezier(.2,.8,.3,1),box-shadow .26s ease;box-shadow:none}
+  .side.open{transform:none;box-shadow:0 0 60px rgba(0,0,0,.35)}
   .fab-side{display:inline-grid}
   .topbar{padding-left:max(16px,env(safe-area-inset-left,0px))}
   .filters,.shelf{padding-left:max(16px,env(safe-area-inset-left,0px))}
@@ -640,6 +640,25 @@ a.btn{text-decoration:none}
 .it-wm{white-space:nowrap;font-family:var(--f-display);font-weight:700;letter-spacing:.04em;transform-origin:center;pointer-events:none!important}
 .edit-hint{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:27;font-size:13px;background:var(--surface);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:6px 14px;box-shadow:var(--shadow);white-space:nowrap;max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis;pointer-events:none;animation:pop .2s ease}
 .range{display:flex;align-items:center;gap:10px}.range input{flex:1}
+
+/* ---------- v9 polish (Dec 19): same colors, softer finish ---------- */
+.enter{animation:fade .2s ease}
+.cover img{transition:opacity .25s ease}
+.cover.wide{background:linear-gradient(165deg,var(--surface2) 10%,var(--accent-soft))}
+.cover.wide img{position:absolute;left:10px;top:50%;width:calc(100% - 20px);height:auto;transform:translateY(-50%);object-fit:contain;border-radius:5px;box-shadow:0 1px 2px rgba(22,32,43,.12),0 8px 18px -10px rgba(22,32,43,.45)}
+.cover.wide img+.badge,.cover.wide .badge{top:8px}
+.card:hover .meta .t{color:var(--accent)}
+.meta .t{transition:color .15s ease}
+.card:focus-visible{outline:none}
+.card:focus-visible .cover{outline:2px solid var(--accent);outline-offset:3px}
+.topbar h1{font-family:var(--f-display);letter-spacing:-.01em}
+@media (pointer:fine){
+  .shelf,.side-scroll,.thumbs,.scroller,.dlg,.pop{scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+  .shelf::-webkit-scrollbar,.side-scroll::-webkit-scrollbar,.thumbs::-webkit-scrollbar,.scroller::-webkit-scrollbar{width:10px;height:10px}
+  .shelf::-webkit-scrollbar-thumb,.side-scroll::-webkit-scrollbar-thumb,.thumbs::-webkit-scrollbar-thumb,.scroller::-webkit-scrollbar-thumb{background:var(--line2);border-radius:10px;border:3px solid transparent;background-clip:content-box}
+  .shelf::-webkit-scrollbar-thumb:hover,.side-scroll::-webkit-scrollbar-thumb:hover,.thumbs::-webkit-scrollbar-thumb:hover,.scroller::-webkit-scrollbar-thumb:hover{background-color:var(--faint)}
+  .shelf::-webkit-scrollbar-track,.side-scroll::-webkit-scrollbar-track,.thumbs::-webkit-scrollbar-track,.scroller::-webkit-scrollbar-track{background:transparent}
+}
 </style>
 <div id="app"></div>
 <div class="toasts" id="toasts"></div>
@@ -4295,13 +4314,14 @@ addEventListener('hashchange',()=>{if(!S.loaded)return;const m=/^#note-([A-Za-z0
   else if(S.route.name!=='lib'){forgetOpen();goLibrary()}});
 
 function render(){if(S.route.name==='lib')renderLibrary()}
-function goLibrary(){if(S.route.name==='editor')Ed.close();if(S.route.name==='text')TN.close();if(S.route.name==='app')AV.close();S.route={name:'lib'};if(location.hash)history.replaceState(null,'',location.pathname+location.search);renderLibrary()}
+function enterFade(){const r=app.firstElementChild;if(r)r.classList.add('enter')}
+function goLibrary(){if(S.route.name==='editor')Ed.close();if(S.route.name==='text')TN.close();if(S.route.name==='app')AV.close();S.route={name:'lib'};if(location.hash)history.replaceState(null,'',location.pathname+location.search);renderLibrary();enterFade()}
 function openNote(id){const n=S.notes.get(id);if(!n)return;closeMenu();rememberOpen(id);if(location.hash!=='#note-'+id)location.hash='note-'+id;
   if(S.route.name==='app'&&S.route.id!==id)AV.close();if(S.route.name==='editor'&&S.route.id!==id)Ed.close();if(S.route.name==='text'&&S.route.id!==id)TN.close();
-  if(n.kind==='text'){S.route={name:'text',id};TN.open(n)}else if(n.kind==='app'){S.route={name:'app',id};AV.open(n)}else{S.route={name:'editor',id};Ed.open(n)}}
+  if(n.kind==='text'){S.route={name:'text',id};TN.open(n)}else if(n.kind==='app'){S.route={name:'app',id};AV.open(n)}else{S.route={name:'editor',id};Ed.open(n)}enterFade()}
 
 /* ================= library ================= */
-const thumbCache=new Map();
+const thumbCache=new Map(),thumbWide=new Map();
 /* shelf thumbnails are kept in this browser so the library opens instantly next time */
 const TC=(()=>{let d=null;const db=()=>d||(d=new Promise((res,rej)=>{try{const r=indexedDB.open('folio-cache',1);r.onupgradeneeded=()=>r.result.createObjectStore('thumbs');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}).catch(e=>{d=null;throw e}));
   return{get:async id=>{try{const x=await db();return await new Promise(res=>{const q=x.transaction('thumbs').objectStore('thumbs').get(id);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch(e){return null}},
@@ -4419,7 +4439,7 @@ function card(n){
   if(n.kind==='text'){const plain=(n.md||'').replace(/```[\s\S]*?```/g,'').replace(/\[( |x|X)\]/g,'').replace(/[#*_>`|=\-]+/g,' ').replace(/\s+/g,' ').slice(0,500);cover.append(h('div',{class:'txt'},h('h4',null,n.title),plain))}
   else if(n.kind==='app'){cover.append(h('div',{class:'appc',style:{'--cc':n.cover||'#2E55E6'}},h('div',{class:'glyph'+(n.emoji?' em':'')},n.emoji?String(n.emoji).slice(0,4):ico(n.assetId?'play':'ext')),h('div',{class:'lab'},n.title||'Untitled app'),h('div',{class:'kind'},n.assetId?'Study app':'Opens in Claude')))}
   else if(n.origin==='notebook'&&n.cover&&n.cover!=='page'){cover.append(h('div',{class:'nb',style:{'--cc':n.cover}},h('div',{class:'lab'},n.title)))}
-  else{const key=n.id+':'+(n.updatedAt||0);const img=h('img',{alt:'',loading:'lazy'});const cached=thumbCache.get(key);if(cached)img.src=cached;else{img.style.opacity='0';queueThumb(n,key)}img.dataset.thumb=key;cover.append(img)}
+  else{const key=n.id+':'+(n.updatedAt||0);const img=h('img',{alt:'',loading:'lazy'});if(thumbWide.get(key))cover.classList.add('wide');img.addEventListener('load',()=>{const w=img.naturalWidth>img.naturalHeight*1.1;thumbWide.set(key,w);cover.classList.toggle('wide',w)});const cached=thumbCache.get(key);if(cached)img.src=cached;else{img.style.opacity='0';queueThumb(n,key)}img.dataset.thumb=key;cover.append(img)}
   const lab=noteLabel(n);if((lab!=='Notebook'||n.kind==='text')&&n.kind!=='app')cover.append(h('span',{class:'badge'},lab));
   if(S.view.kind!=='trash'&&S.canWrite)cover.append(h('button',{class:'star'+(n.starred?' on':''),'aria-label':n.starred?'Unstar':'Star',onclick:e=>{e.stopPropagation();dbUpd(notePath(n.id),{starred:!n.starred}).catch(()=>{})}},ico('star')));
   cover.append(h('div',{class:'check'},h('span',null,sel?ico('check'):null)));
