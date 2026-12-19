@@ -709,6 +709,44 @@ a.btn{text-decoration:none}
 .toast{animation:rise .32s cubic-bezier(.2,.8,.3,1)}
 /* Reduce Motion: the same moments as plain fades (kept last so these win) */
 @media (prefers-reduced-motion:reduce){@keyframes rise{from{opacity:0}}@keyframes pop{from{opacity:0}}@keyframes dlgin{from{opacity:0}}@keyframes cardin{from{opacity:0}}@keyframes screenin{from{opacity:0}}@keyframes barin{from{opacity:0}}@keyframes floaty{from{opacity:1}}}
+
+/* ---------- v11 (Dec 19): iPad and phone ---------- */
+.side-scrim{display:none}
+@media (max-width:820px){
+  .side-scrim{display:block;position:fixed;inset:0;z-index:79;background:rgba(10,14,19,.38);opacity:0;pointer-events:none;transition:opacity .26s ease}
+  .side.open+.side-scrim{opacity:1;pointer-events:auto}
+}
+.shelf{overscroll-behavior:contain}
+.btn,.ib,.row,.card,.chip,.cbtn,.menu button,.thumb{-webkit-tap-highlight-color:transparent}
+.card{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.card.pressing .cover{transform:scale(.95);transition:transform .45s cubic-bezier(.2,.8,.3,1)}
+@media (pointer:coarse){
+  /* iPhone and iPad zoom into any text box under 16 px when you tap it; at 16 px they don't */
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),textarea,select,.input{font-size:16px}
+  /* bigger tap targets (about 44 px, Apple's guideline) */
+  .topbar .btn{height:42px;padding:0 16px}
+  .search input{height:42px}
+  .row{min-height:44px}
+  .card .menu-b{width:40px;height:40px;right:-8px;bottom:-4px}
+  .cover .star{width:36px;height:36px}
+  .menu button,.menu .mi{min-height:44px}
+  .fab-side{width:42px;height:42px}
+  .row:active{background:var(--hover)}
+  .card:active .cover{transform:scale(.97);transition-duration:.12s}
+}
+/* touch screens keep the last "hover" after a tap; this stops tapped cards, buttons and tools from staying lifted or highlighted */
+@media (hover:none){
+  .card:hover .cover{transform:none;box-shadow:var(--shadow)}
+  .card:hover .meta .t{color:inherit}
+  .btn.primary:hover{transform:none;box-shadow:0 8px 18px -10px color-mix(in srgb,var(--accent) 90%,transparent),inset 0 1px 0 rgba(255,255,255,.25)}
+  .btn:not(.primary):hover{border-color:var(--line2)}
+  .tools .ib:hover:not(.on){background:transparent;color:var(--ink)}
+  .cover .star:hover{transform:none}
+}
+/* the Offline button steps aside while a menu is open, so it never covers the menu's last item */
+body:has(.menu) .fo-pill{opacity:0;pointer-events:none}
+/* phones: fewer, quicker card animations so the list is ready sooner */
+@media (max-width:600px){.card.in{animation-duration:.4s}}
 </style>
 <div id="app"></div>
 <div class="toasts" id="toasts"></div>
@@ -4380,10 +4418,23 @@ const TC=(()=>{let d=null;const db=()=>d||(d=new Promise((res,rej)=>{try{const r
    while they are still coming in carries on from the same point instead of starting over or jumping */
 let libAnimAt=0;function libAnim(){libAnimAt=performance.now()}
 function cardIn(c,i){if(!libAnimAt||i>23)return;const t=performance.now()-libAnimAt-i*45;if(t>560)return;c.classList.add('in');c.style.animationDelay=Math.round(-t)+'ms'}
+/* phones and narrow iPad windows: swipe right from the left edge to open the side menu, swipe it left to close it */
+function sideSwipe(lib){let x0=0,y0=0,from='';lib.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;const t=e.touches[0],side=$('#side');x0=t.clientX;y0=t.clientY;
+    from=side&&side.classList.contains('open')?'close':(x0<24&&getComputedStyle(side).position==='fixed'?'open':'')},{passive:true});
+  lib.addEventListener('touchend',e=>{if(!from)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=Math.abs(t.clientY-y0),side=$('#side');
+    if(from==='open'&&dx>60&&dx>dy*1.5)side.classList.add('open');else if(from==='close'&&dx<-60&&-dx>dy*1.5)side.classList.remove('open');from=''},{passive:true})}
+/* touch screens: press and hold a note to open its menu (the same one as its ⋯ button) */
+function longPress(el,fn){let t=0,x=0,y=0,fired=false;const cancel=()=>{clearTimeout(t);el.classList.remove('pressing')};
+  el.addEventListener('touchstart',e=>{if(e.touches.length!==1||e.target.closest('button'))return;fired=false;x=e.touches[0].clientX;y=e.touches[0].clientY;clearTimeout(t);el.classList.add('pressing');
+    t=setTimeout(()=>{fired=true;el.classList.remove('pressing');fn()},480)},{passive:true});
+  el.addEventListener('touchmove',e=>{const p=e.touches[0];if(Math.hypot(p.clientX-x,p.clientY-y)>10)cancel()},{passive:true});
+  el.addEventListener('touchend',e=>{cancel();if(fired&&e.cancelable)e.preventDefault()});el.addEventListener('touchcancel',cancel);
+  el.addEventListener('click',e=>{if(fired){fired=false;e.stopPropagation();e.preventDefault()}},true);
+  el.addEventListener('contextmenu',e=>{if(COARSE)e.preventDefault()})}
 function renderLibrary(){
   const keepScroll=$('.shelf')?.scrollTop||0;
   app.innerHTML='';const lib=h('div',{class:'lib'+(S.selMode?' selmode':'')});
-  lib.append(renderSide(),renderMain());app.append(lib);
+  lib.append(renderSide(),h('div',{class:'side-scrim',onclick:()=>$('#side')?.classList.remove('open')}),renderMain());app.append(lib);sideSwipe(lib);
   const sh=$('.shelf');if(sh)sh.scrollTop=keepScroll;
 }
 function setView(v){libAnim();S.view=v;setPref('view',v);S.sel.clear();S.selMode=false;$('.side')?.classList.remove('open');renderLibrary()}
@@ -4485,7 +4536,7 @@ function emptyState(v){const e=h('div',{class:'empty'});
   return e}
 function card(n){
   const sub=n.subjectId&&S.subjects.get(n.subjectId);const sel=S.sel.has(n.id);
-  const c=h('div',{class:'card'+(sel?' sel':''),draggable:S.canWrite&&!S.selMode?'true':null,role:'button',tabindex:'0','aria-label':n.title,
+  const c=h('div',{class:'card'+(sel?' sel':''),draggable:S.canWrite&&!S.selMode&&!COARSE?'true':null,role:'button',tabindex:'0','aria-label':n.title,
     onclick:()=>{if(S.selMode){sel?S.sel.delete(n.id):S.sel.add(n.id);renderLibrary()}else if(S.view.kind==='trash')trashCardMenu(c,n);else openNote(n.id)},
     onkeydown:e=>{if(e.key==='Enter')c.click()}});
   c.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/folio-note',S.sel.size&&S.sel.has(n.id)?[...S.sel].join(','):n.id);e.dataTransfer.effectAllowed='move'});
@@ -4500,7 +4551,7 @@ function card(n){
   const pagesN=n.kind==='pages'?(n.pageIds||[]).length:0;
   c.append(cover,h('div',{class:'meta'},h('div',{class:'t'},n.title||'Untitled'),h('div',{class:'s'},sub?h('span',{class:'sub'},h('span',{class:'dot',style:{'--c':sub.color}}),sub.name):null,
     h('span',null,(n.kind==='app'?(n.openedAt?'Played '+ago(n.openedAt):'Not opened yet'):ago(n.updatedAt))+(pagesN?' · '+pagesN+' p':'')),n.source==='claude'?h('span',{title:'Added by Claude',style:{color:'var(--accent)',display:'inline-flex'}},ico('spark')):null)));
-  if(!S.selMode&&S.canWrite&&S.view.kind!=='trash'){const mb=h('button',{class:'ib menu-b','aria-label':'More for '+(n.title||'note'),onclick:e=>{e.stopPropagation();n.kind==='app'?appMenu(mb,n):noteMenu(mb,n)}},ico('more'));c.append(mb)}
+  if(!S.selMode&&S.canWrite&&S.view.kind!=='trash'){const mb=h('button',{class:'ib menu-b','aria-label':'More for '+(n.title||'note'),onclick:e=>{e.stopPropagation();n.kind==='app'?appMenu(mb,n):noteMenu(mb,n)}},ico('more'));c.append(mb);if(COARSE)longPress(c,()=>{n.kind==='app'?appMenu(mb,n):noteMenu(mb,n)})}
   return c}
 
 /* thumbnails for the shelf */
