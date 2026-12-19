@@ -604,7 +604,9 @@ a.btn{text-decoration:none}
 .toast{border-radius:12px}
 .toast .bar{height:3px;border-radius:2px;background:rgba(255,255,255,.25);overflow:hidden;min-width:80px;flex:1}
 .toast .bar i{display:block;height:100%;width:100%;background:#fff;transform:scaleX(0);transform-origin:0 50%;transition:transform .25s}
-@media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-property:opacity,background-color,color,border-color,box-shadow!important;animation-duration:.22s!important;animation-iteration-count:1!important}
+  .spin{animation-duration:.8s!important;animation-iteration-count:infinite!important}
+  .pg-skel::before{animation:none!important}.empty .art{animation:none!important}}
 
 /* text boxes (Add text) and edited PDF text */
 .it-text,.it-pdftext{white-space:normal}
@@ -659,6 +661,54 @@ a.btn{text-decoration:none}
   .shelf::-webkit-scrollbar-thumb:hover,.side-scroll::-webkit-scrollbar-thumb:hover,.thumbs::-webkit-scrollbar-thumb:hover,.scroller::-webkit-scrollbar-thumb:hover{background-color:var(--faint)}
   .shelf::-webkit-scrollbar-track,.side-scroll::-webkit-scrollbar-track,.thumbs::-webkit-scrollbar-track,.scroller::-webkit-scrollbar-track{background:transparent}
 }
+
+/* ---------- v10 (Dec 19): bolder look, same colors, visible motion ---------- */
+@keyframes cardin{from{opacity:0;transform:translateY(16px) scale(.96)}}
+@keyframes screenin{from{opacity:0;transform:translateY(10px)}}
+@keyframes barin{from{opacity:0;transform:translateY(-8px)}}
+@keyframes floaty{50%{transform:translateY(-6px)}}
+@keyframes pop{from{opacity:0;transform:translateY(-4px) scale(.96)}}
+@keyframes dlgin{from{opacity:0;transform:translateY(18px) scale(.97)}}
+@keyframes rise{from{opacity:0;transform:translateY(14px) scale(.97)}}
+/* library */
+.main{background:radial-gradient(900px 340px at 92% -8%,color-mix(in srgb,var(--accent) 13%,transparent),transparent 70%),radial-gradient(700px 300px at -10% 110%,color-mix(in srgb,var(--accent) 7%,transparent),transparent 70%),var(--bg)}
+.lib.enter .main>*{animation:screenin .42s cubic-bezier(.2,.8,.3,1) both}
+.lib.enter .main>*:nth-child(2){animation-delay:.05s}
+.topbar h1{font-size:26px;font-weight:700;letter-spacing:-.02em}
+.brand .mark{background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 70%,#fff),var(--accent) 55%,color-mix(in srgb,var(--accent) 80%,#000));box-shadow:0 6px 14px -6px color-mix(in srgb,var(--accent) 80%,transparent),inset 0 1px 0 rgba(255,255,255,.35)}
+.row.on{background:linear-gradient(90deg,var(--accent-soft),color-mix(in srgb,var(--accent-soft) 40%,transparent))}
+@media (hover:hover){.row:hover:not(.on){transform:translateX(2px)}}
+.card.in{animation:cardin .5s cubic-bezier(.2,.8,.3,1) both}
+.cover{border-radius:8px 14px 14px 8px}
+.card .cover{transition:transform .28s cubic-bezier(.2,.8,.3,1),box-shadow .28s ease}
+.card:hover .cover{transform:translateY(-5px);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent),0 22px 40px -18px color-mix(in srgb,var(--accent) 60%,transparent)}
+.card:active .cover{transform:translateY(-1px) scale(.97);transition-duration:.1s}
+.cover img{transition:opacity .3s ease,transform .45s cubic-bezier(.2,.8,.3,1)}
+@media (hover:hover){.card:hover .cover:not(.wide) img{transform:scale(1.03)}.card:hover .cover.wide img{transform:translateY(-50%) scale(1.04)}}
+.cover .badge{background:var(--accent);color:var(--accent-ink);box-shadow:0 3px 8px -3px color-mix(in srgb,var(--accent) 80%,transparent)}
+.cover .star{backdrop-filter:none;box-shadow:0 2px 6px -2px rgba(22,32,43,.3);transition:transform .2s cubic-bezier(.2,.8,.3,1),color .2s}
+.cover .star:hover{transform:scale(1.12)}
+.cover .star.on{transform:scale(1.05)}
+.meta .t{font-size:14.5px}
+.empty .art{animation:floaty 3.2s ease-in-out infinite;box-shadow:0 14px 30px -16px color-mix(in srgb,var(--accent) 70%,transparent)}
+/* buttons */
+.btn.primary{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 82%,#fff),var(--accent));box-shadow:0 8px 18px -10px color-mix(in srgb,var(--accent) 90%,transparent),inset 0 1px 0 rgba(255,255,255,.25)}
+.btn.primary:hover{filter:none;transform:translateY(-1px);box-shadow:0 12px 22px -10px color-mix(in srgb,var(--accent) 95%,transparent),inset 0 1px 0 rgba(255,255,255,.3)}
+.btn:not(.primary):hover{border-color:color-mix(in srgb,var(--accent) 35%,var(--line2))}
+/* editor */
+.ed.enter .ed-top{animation:barin .38s cubic-bezier(.2,.8,.3,1) both}
+.ed.enter .ed-body{animation:fade .35s ease both}
+.tools .tgroup .ib.on{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 82%,#fff),var(--accent))}
+.tools .ib:hover:not(.on){background:var(--accent-soft);color:var(--accent)}
+.page-ind{border-radius:999px}
+/* menus, dialogs, toasts */
+.menu{animation:pop .17s cubic-bezier(.2,.8,.3,1);transform-origin:top right;border-radius:13px}
+.menu .mi,.menu button{transition:background .12s,color .12s,padding-left .15s}
+.dlg{animation:dlgin .28s cubic-bezier(.2,.8,.3,1);border-radius:18px}
+.scrim{animation:fade .2s ease}
+.toast{animation:rise .32s cubic-bezier(.2,.8,.3,1)}
+/* Reduce Motion: the same moments as plain fades (kept last so these win) */
+@media (prefers-reduced-motion:reduce){@keyframes rise{from{opacity:0}}@keyframes pop{from{opacity:0}}@keyframes dlgin{from{opacity:0}}@keyframes cardin{from{opacity:0}}@keyframes screenin{from{opacity:0}}@keyframes barin{from{opacity:0}}@keyframes floaty{from{opacity:1}}}
 </style>
 <div id="app"></div>
 <div class="toasts" id="toasts"></div>
@@ -4305,7 +4355,7 @@ const LAST_KEY='folio:last';
 function rememberOpen(id){try{localStorage.setItem(LAST_KEY,JSON.stringify({id,at:Date.now()}))}catch(e){}}
 function forgetOpen(){try{localStorage.removeItem(LAST_KEY)}catch(e){}}
 setInterval(()=>{if(S.route&&S.route.id&&S.route.name!=='lib'&&document.visibilityState==='visible')rememberOpen(S.route.id)},20000);
-function openFromHash(){const m=/^#note-([A-Za-z0-9_-]+)$/.exec(location.hash);if(m&&S.notes.get(m[1])){openNote(m[1]);return}
+function openFromHash(){libAnim();const m=/^#note-([A-Za-z0-9_-]+)$/.exec(location.hash);if(m&&S.notes.get(m[1])){openNote(m[1]);return}
   let last=null;try{last=JSON.parse(localStorage.getItem(LAST_KEY)||'null')}catch(e){}
   if(last&&last.id&&Date.now()-(last.at||0)<30*60*1000){const n=S.notes.get(last.id);if(n&&!n.trashed){openNote(last.id);toast('Reopened '+(n.title||'your note')+' where you left it.');return}}
   render()}
@@ -4314,7 +4364,7 @@ addEventListener('hashchange',()=>{if(!S.loaded)return;const m=/^#note-([A-Za-z0
   else if(S.route.name!=='lib'){forgetOpen();goLibrary()}});
 
 function render(){if(S.route.name==='lib')renderLibrary()}
-function enterFade(){const r=app.firstElementChild;if(r)r.classList.add('enter')}
+function enterFade(){libAnim();const r=app.firstElementChild;if(r)r.classList.add('enter')}
 function goLibrary(){if(S.route.name==='editor')Ed.close();if(S.route.name==='text')TN.close();if(S.route.name==='app')AV.close();S.route={name:'lib'};if(location.hash)history.replaceState(null,'',location.pathname+location.search);renderLibrary();enterFade()}
 function openNote(id){const n=S.notes.get(id);if(!n)return;closeMenu();rememberOpen(id);if(location.hash!=='#note-'+id)location.hash='note-'+id;
   if(S.route.name==='app'&&S.route.id!==id)AV.close();if(S.route.name==='editor'&&S.route.id!==id)Ed.close();if(S.route.name==='text'&&S.route.id!==id)TN.close();
@@ -4326,13 +4376,17 @@ const thumbCache=new Map(),thumbWide=new Map();
 const TC=(()=>{let d=null;const db=()=>d||(d=new Promise((res,rej)=>{try{const r=indexedDB.open('folio-cache',1);r.onupgradeneeded=()=>r.result.createObjectStore('thumbs');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}).catch(e=>{d=null;throw e}));
   return{get:async id=>{try{const x=await db();return await new Promise(res=>{const q=x.transaction('thumbs').objectStore('thumbs').get(id);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch(e){return null}},
     put:async(id,v)=>{try{const x=await db();x.transaction('thumbs','readwrite').objectStore('thumbs').put(v,id)}catch(e){}}}})();
+/* cards rise in one after another when the library opens or the view changes. The start time is kept, so a re-render
+   while they are still coming in carries on from the same point instead of starting over or jumping */
+let libAnimAt=0;function libAnim(){libAnimAt=performance.now()}
+function cardIn(c,i){if(!libAnimAt||i>23)return;const t=performance.now()-libAnimAt-i*45;if(t>560)return;c.classList.add('in');c.style.animationDelay=Math.round(-t)+'ms'}
 function renderLibrary(){
   const keepScroll=$('.shelf')?.scrollTop||0;
   app.innerHTML='';const lib=h('div',{class:'lib'+(S.selMode?' selmode':'')});
   lib.append(renderSide(),renderMain());app.append(lib);
   const sh=$('.shelf');if(sh)sh.scrollTop=keepScroll;
 }
-function setView(v){S.view=v;setPref('view',v);S.sel.clear();S.selMode=false;$('.side')?.classList.remove('open');renderLibrary()}
+function setView(v){libAnim();S.view=v;setPref('view',v);S.sel.clear();S.selMode=false;$('.side')?.classList.remove('open');renderLibrary()}
 function sideRow({icon,label,n,on,onclick,dot,more,depth=0,caret,dropFolder,drag}){
   const r=h('div',{class:'row'+(on?' on':''),style:{paddingLeft:(8+depth*14)+'px'},onclick,role:'button',tabindex:'0',onkeydown:e=>{if(e.key==='Enter')onclick(e)}});
   if(caret!==undefined)r.append(caret||h('span',{style:{width:'18px',flex:'none'}}));
@@ -4409,7 +4463,7 @@ function renderMain(){
   const shelf=h('div',{class:'shelf'});
   if(!S.loaded){shelf.append(h('div',{class:'empty'},h('div',{class:'art'},ico('book')),h('h3',null,'Opening your library…')))}
   else if(!list.length){shelf.append(emptyState(v))}
-  else{const g=h('div',{class:'grid'});for(const n of list)g.append(card(n));shelf.append(g)}
+  else{const g=h('div',{class:'grid'});let ci=0;for(const n of list){const c=card(n);cardIn(c,ci++);g.append(c)}shelf.append(g)}
   if(v.kind==='folder'&&S.loaded){const subs=childFolders(v.id);if(subs.length){const fg=h('div',{class:'filters',style:{padding:'0 0 16px'}},h('span',{style:{fontSize:'12px',fontWeight:700,color:'var(--faint)',letterSpacing:'.08em',textTransform:'uppercase'}},'Subfolders'),
     ...subs.map(f=>h('button',{class:'chip',onclick:()=>{S.expanded.add(v.id);setView({kind:'folder',id:f.id})}},h('span',{class:'dot',style:{'--c':f.color||'#8A96A5'}}),f.name)));shelf.prepend(fg)}}
   main.append(shelf);
@@ -5061,7 +5115,7 @@ async function renderPage(pv,force){if(pv.busy){if(force)pv.upgrade=true;return}
     pv.task=null;if(key)bgPut(key,bgc)}
   if(tok!==pv.token||!pv.visible){pv.busy=false;if(pv.upgrade&&pv.visible)queueRender(pv);return}
   if(pv.iw!==iw0){pv.busy=false;pv.upgrade=pv.rendered;queueRender(pv);return}/* the zoom changed while drawing: draw again at the new size */
-  bgc.className='bg';bgc.style.width=pv.iw+'px';bgc.style.height=pv.ih+'px';if(pv.bg!==bgc){pv.bg.replaceWith(bgc);pv.bg=bgc}pv.skel.hidden=true;
+  bgc.className='bg';bgc.style.width=pv.iw+'px';bgc.style.height=pv.ih+'px';if(pv.bg!==bgc){pv.bg.replaceWith(bgc);pv.bg=bgc}pv.skel.hidden=true;if(!force&&pv.inner.animate)try{pv.inner.animate([{opacity:0},{opacity:1}],{duration:320,easing:'cubic-bezier(.2,.8,.3,1)'})}catch(_){}
   pv.ink.width=W;pv.ink.height=H;pv.ink.style.width=pv.iw+'px';pv.ink.style.height=pv.ih+'px';
   if(pv.live.width){pv.live.width=0;pv.live.height=0}
   pv.dpr=dpr;pv.lowres=fast;drawInk(pv);if(!force||!pv.items.childElementCount)renderItems(pv);else placeItems(pv);const wasTl=pv.tlDone&&force;pv.rendered=true;pv.busy=false;if(fast)sharpenSoon();if(pv.upgrade&&pv.visible)queueRender(pv);
