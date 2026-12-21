@@ -587,7 +587,7 @@ a.btn{text-decoration:none}
 .pg-skel::before{content:"";position:absolute;top:0;bottom:0;left:0;width:300%;background:linear-gradient(100deg,#F4F6F9 30%,#E8ECF1 50%,#F4F6F9 70%)}
 .pg.near .pg-skel::before{animation:skel 1.3s ease-in-out infinite}
 @keyframes skel{from{transform:translateX(-66.6667%)}to{transform:translateX(0)}}
-.page-ind{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);background:rgba(22,32,43,.72);transition:opacity .35s}
+.page-ind{background:rgba(22,32,43,.86);transition:opacity .35s}
 .page-ind.idle{opacity:0}
 .float{border-radius:13px;padding:5px;animation:pop .14s ease;align-items:center}
 .float select,.fmtbar select{height:30px;border-radius:8px;border:0;background:rgba(255,255,255,.12);color:inherit;padding:0 6px;font-size:13px}
@@ -4520,6 +4520,8 @@ function noteLabel(n){if(n.kind==='text')return'Note';if(n.kind==='app')return n
 /* ================= boot ================= */
 async function boot(){
   render();
+  /* shelf covers saved on this device are read in one go now, so the library shows them at once instead of one by one */
+  const thumbsP=TC.all().then(l=>{for(const v of l)if(v&&v.key&&v.url&&!thumbCache.has(v.key))thumbCache.set(v.key,v.url)}).catch(()=>{});
   const c=window.claude;
   if(!c||typeof c.use!=='function'){S.offline=true;S.loaded=true;render();return}
   const dbP=c.use('db').catch(()=>null);
@@ -4529,7 +4531,7 @@ async function boot(){
     scheduleLib()}).catch(()=>{}));
   S.db=await dbP;
   if(!S.db){S.offline=true;S.loaded=true;render();return}
-  let got=0;const done=()=>{if(++got===3){S.loaded=true;openFromHash();setTimeout(()=>bmBackfill().catch(e=>console.warn(e)),3000)}};const seen={};
+  let got=0;const done=()=>{if(++got===3)Promise.race([thumbsP,new Promise(r=>setTimeout(r,300))]).then(()=>{S.loaded=true;openFromHash();setTimeout(()=>bmBackfill().catch(e=>console.warn(e)),3000)})};const seen={};
   for(const col of ['folders','subjects','notes']){
     S.db.collection(col).limit(1000).onSnapshot(snap=>{const m=new Map();snap.docs.forEach(d=>m.set(d.id,{id:d.id,...d.data()}));S[col]=m;
       if(!seen[col]){seen[col]=1;done()}onData(col)},err=>{console.warn(col,err);toast(errText(err),'err')})}
@@ -4562,7 +4564,8 @@ const thumbCache=new Map(),thumbWide=new Map();
 /* shelf thumbnails are kept in this browser so the library opens instantly next time */
 const TC=(()=>{let d=null;const db=()=>d||(d=new Promise((res,rej)=>{try{const r=indexedDB.open('folio-cache',1);r.onupgradeneeded=()=>r.result.createObjectStore('thumbs');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}).catch(e=>{d=null;throw e}));
   return{get:async id=>{try{const x=await db();return await new Promise(res=>{const q=x.transaction('thumbs').objectStore('thumbs').get(id);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch(e){return null}},
-    put:async(id,v)=>{try{const x=await db();x.transaction('thumbs','readwrite').objectStore('thumbs').put(v,id)}catch(e){}}}})();
+    put:async(id,v)=>{try{const x=await db();x.transaction('thumbs','readwrite').objectStore('thumbs').put(v,id)}catch(e){}},
+    all:async()=>{try{const x=await db();return await new Promise(res=>{const q=x.transaction('thumbs').objectStore('thumbs').getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>res([])})}catch(e){return[]}}}})();
 /* cards rise in one after another when the library opens or the view changes. The start time is kept, so a re-render
    while they are still coming in carries on from the same point instead of starting over or jumping */
 let libAnimAt=0;function libAnim(){libAnimAt=performance.now()}
