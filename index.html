@@ -818,6 +818,40 @@ body.fx-on .brand .mark::after{animation:fxSheen 4.5s ease-in-out infinite 1.2s;
   .rpl{display:none}
   @keyframes cardin{from{opacity:0}}@keyframes fxToast{from{opacity:0}}@keyframes fxMenu{from{opacity:0}}@keyframes fxDlg{from{opacity:0}}@keyframes fxTab{from{opacity:.6}}@keyframes fxBadge{from{opacity:0}}@keyframes fxStar{from{opacity:.4}}
 }
+
+/* ---------- v13 (Dec 21): phone and iPad portrait first ---------- */
+/* toolbar rows never get cut off: a row wider than the screen scrolls sideways (fades show there's more),
+   and when it fits it stays centred. Before, the tools row was centred and cut off at both ends on phones. */
+.hs{scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.hs::-webkit-scrollbar{display:none}
+.hs.fl.fr{-webkit-mask-image:linear-gradient(90deg,transparent,#000 26px,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,transparent,#000 26px,#000 calc(100% - 26px),transparent)}
+.hs.fl:not(.fr){-webkit-mask-image:linear-gradient(90deg,transparent,#000 26px);mask-image:linear-gradient(90deg,transparent,#000 26px)}
+.hs.fr:not(.fl){-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent)}
+@media (max-width:1439px){
+  .ed-top{max-width:100vw;overflow:hidden}
+  .ed-top>*{min-width:0}
+  .tools{max-width:100%;min-width:0}
+  .tools .tgroup{flex:0 1 auto;min-width:0;max-width:100%;overflow-x:auto}
+  .tools .tgroup>*{flex:none}
+  .tools .tgroup>:first-child{margin-left:auto}.tools .tgroup>:last-child{margin-right:auto}
+}
+/* phones (and narrow iPad windows): title on top, the page actions spread across one row, the tools in one row,
+   and the chosen tool's options in one row that scrolls if needed, so the pages get more of the screen */
+@media (max-width:640px){
+  .ed-right{width:100%;max-width:100%;justify-content:space-between;overflow-x:auto}
+  .ed-right>*{flex:none}
+  .ed-right .quick{display:flex;align-items:center;gap:2px}
+  .tools{row-gap:6px}
+  .props{flex-wrap:nowrap;overflow-x:auto;max-width:100%;justify-content:flex-start;min-height:44px}
+  .props>*{flex:none}
+  .props>:first-child{margin-left:auto}.props>:last-child{margin-right:auto}
+  .ed-title input{font-size:17px}
+}
+@media (max-width:430px){
+  .ed-right .ib{width:36px;height:38px}
+  .tools .ib{width:38px;height:40px}
+  .ed-top{gap:4px;padding-top:calc(4px + env(safe-area-inset-top,0px));padding-bottom:4px}
+}
 </style>
 <div id="app"></div>
 <div class="toasts" id="toasts"></div>
@@ -5083,7 +5117,17 @@ function buildTop(){
     h('button',{class:'ib',id:'b-comments','aria-label':'Comments',onclick:()=>togglePanel('comments')},ico('note')),
     h('button',{class:'ib',id:'b-ai','aria-label':S.sample?'Ask AI about this document':'Ask Claude about this page',title:S.sample?'Ask AI':'Ask Claude',onclick:()=>togglePanel('ai')},ico('spark')),
     h('button',{class:'ib','aria-label':'More',onclick:e=>moreMenu(e.currentTarget)},ico('more'))));
-  E.root.append(top)}
+  E.root.append(top);
+  edgeFade($('.ed-right',top));new MutationObserver(fitToolbar).observe(E.toolsEl,{childList:true});fitToolbar()}
+/* phones, iPad portrait and narrow windows: a toolbar row that is wider than the screen scrolls sideways instead of being cut
+   off at both ends. A soft fade shows the side that has more. The tools row keeps its place when you switch tools, and the
+   tool you picked slides into view. */
+function edgeFade(el){if(!el||el._fade)return;el._fade=1;el.classList.add('hs');const upd=()=>{const max=el.scrollWidth-el.clientWidth;el.classList.toggle('fl',max>2&&el.scrollLeft>2);el.classList.toggle('fr',max>2&&el.scrollLeft<max-2)};
+  el.addEventListener('scroll',upd,{passive:true});if(window.ResizeObserver)new ResizeObserver(upd).observe(el);new MutationObserver(upd).observe(el,{childList:true,subtree:true});upd();el._fadeUpd=upd}
+function fitToolbar(){if(!E.toolsEl)return;const tg=$('.tgroup',E.toolsEl),pr=$('.props',E.toolsEl);
+  if(tg){edgeFade(tg);if(!tg._kept){tg._kept=1;tg.scrollLeft=E.tgSL||0;tg.addEventListener('scroll',()=>{E.tgSL=tg.scrollLeft},{passive:true})}
+    const on=$('.ib.on',tg);if(on&&tg.scrollWidth>tg.clientWidth+2){const l=on.offsetLeft-tg.offsetLeft,r=l+on.offsetWidth;if(l<tg.scrollLeft+8||r>tg.scrollLeft+tg.clientWidth-8)tg.scrollTo({left:l-(tg.clientWidth-on.offsetWidth)/2,behavior:'smooth'})}tg._fadeUpd&&tg._fadeUpd()}
+  if(pr){edgeFade(pr);pr.scrollLeft=0}}
 const keepFocus=e=>{if(E.editing)e.preventDefault()};/* toolbar taps must not end text editing */
 function renderTools(){const T=E.toolsEl;T.innerHTML='';const ro=E.readOnly;
   const G=h('div',{class:'tgroup'});G.append(toolBtn('hand','hand','Hand: drag to move the page (or hold Space)'),toolBtn('select','select','Select and highlight text','v'));
