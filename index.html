@@ -852,6 +852,50 @@ body.fx-on .brand .mark::after{animation:fxSheen 4.5s ease-in-out infinite 1.2s;
   .tools .ib{width:38px;height:40px}
   .ed-top{gap:4px;padding-top:calc(4px + env(safe-area-inset-top,0px));padding-bottom:4px}
 }
+
+/* ---------- v14 (Dec 21): cleaner look on phone and iPad, same as Folio in Claude ---------- */
+/* touch screens: controls that only showed on mouse hover stay visible; small handles get bigger */
+@media (hover:none){
+  .row .more{opacity:.7}
+  .pg-tools{opacity:.75}
+  /* a star shows on a cover only when the note is starred (Star and Unstar are in each note's ⋯ menu) */
+  .cover .star:not(.on){display:none}
+}
+@media (pointer:coarse){
+  .it .rz{width:20px;height:20px;right:-10px;bottom:-10px}
+  .it .del{width:28px;height:28px;right:-14px;top:-16px;font-size:15px}
+  .it .rz::after,.it .del::after{content:"";position:absolute;inset:-9px;border-radius:50%}
+}
+/* the selection bar wraps instead of running past the screen edge; dialogs fit the visible screen */
+.float{max-width:calc(100vw - 16px);flex-wrap:wrap;justify-content:center}
+.scrim{padding:max(16px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+.dlg{max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+.panel .pbody{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+.panel .pfoot{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+@media (max-width:820px){
+  /* the page-thumbnails column is hidden on narrow screens, so its button is too */
+  #b-thumbs{display:none}
+  /* text notes: "Edit with preview" shows only the preview on a narrow screen, the same as Read */
+  .tn .ed-right button[aria-label="Edit with preview"]{display:none}
+}
+@media (max-width:480px){.panel{width:100%}}
+@media (max-width:640px){
+  /* editor: one slim top row (back, title, undo, redo, More); Bookmarks, Find, Comments, Ask and Pencil settings move into More */
+  .ed .ed-title,.tn .ed-title,.av .ed-title{flex:1 1 0}
+  .ed .ed-right,.tn .ed-right,.av .ed-right{width:auto;flex:none;overflow:visible;justify-content:flex-end}
+  .ed #b-marks,.ed #b-find,.ed #b-comments,.ed #b-ai,.ed #b-input{display:none}
+  .ed .quick{border-right:0;padding-right:0;margin-right:0}
+  .save-st{font-size:11px}
+  .ed .tools .tgroup{background:transparent;border-color:transparent;box-shadow:none}
+  /* study apps: Restart and Open original are in the app's ⋯ menu */
+  .av .ed-right button[aria-label="Restart app"],.av .ed-right a[aria-label="Open original in Claude"]{display:none}
+  /* library: lighter Select button, subjects in one row that slides sideways */
+  .topbar h1{font-size:20px}
+  .topbar>.btn:not(.primary){border-color:transparent;background:transparent;box-shadow:none;padding:0 10px}
+  .filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:12px}
+  .filters::-webkit-scrollbar{display:none}
+  .filters>*{flex:none}
+}
 </style>
 <div id="app"></div>
 <div class="toasts" id="toasts"></div>
@@ -5196,7 +5240,10 @@ function setTool(t){if(E.readOnly&&t!=='select'&&t!=='hand')return;commitEdit();
   if(t==='edit'&&!editTip){editTip=true;const hasPdf=E.order.some(id=>E.pages.get(id)?.kind==='pdf');toast(hasPdf?'Tap any text or image on a PDF page to edit it, like Acrobat. Whiteout and Redact cover areas; Add text writes anywhere.':'Edit PDF changes text and images on PDF pages. On notebook pages you can use Add text, Image, Whiteout and Redact.',null,5200)}}
 function setEditSub(m){commitEdit();hideFloat();E.tp.edit={m};saveToolPrefs();if(E.tool!=='edit'){setTool('edit');return}applyRootClass();renderTools();refreshEditLayers()}
 function setSave(t){if(E.saveEl)E.saveEl.textContent=t}
-function moreMenu(btn){const n=E.note;openMenu(btn,[
+function moreMenu(btn){const n=E.note;const ph=matchMedia('(max-width:640px)').matches;openMenu(btn,[
+  ...(ph?[{icon:'bookmark',label:'Bookmarks',check:E.panel==='marks',fn:()=>togglePanel('marks')},{icon:'search',label:'Find in document',check:E.panel==='find',fn:()=>togglePanel('find')},
+    {icon:'note',label:'Comments',check:E.panel==='comments',fn:()=>togglePanel('comments')},{icon:'spark',label:S.sample?'Ask AI':'Ask Claude',check:E.panel==='ai',fn:()=>togglePanel('ai')},
+    E.readOnly?null:{icon:fingerDraws()?'hand':'stylus',label:'Pencil and touch settings',fn:()=>inputMenu(btn)},'-']:[]),
   {icon:'pages',label:'Organize pages',fn:()=>organize()},
   {icon:'scissors',label:'Split or extract pages…',fn:()=>splitDialog()},
   {icon:'plus',label:'Add blank page at end',fn:()=>addPage(E.order.length)},
@@ -7062,7 +7109,7 @@ const AV=(()=>{let A={};
         else throw{code:'not_granted'}}
       catch(err){reply({done:true,error:{code:err&&err.code||'error',message:err&&err.message||String(err),text:err&&err.text,reason:err&&err.reason,retryAfterMs:err&&err.retryAfterMs}})}}}
 
-  return{open,close,onNotes,prep,isOpen:()=>!!A.nid,reopen:()=>{const n=A.note;A.nid=null;open(n)},forget:()=>{saveData.cancel();clearTimeout(A.cloudT);if(A.frame){A.frame.remove();A.frame=null}A.cloudT=null;A.idbP=null;A.idb=null;A.cloudPrev=null;A.dirty=false;A.lastData=null}}})();
+  return{open,close,onNotes,prep,restart:()=>{if(A.nid)load(true)},isOpen:()=>!!A.nid,reopen:()=>{const n=A.note;A.nid=null;open(n)},forget:()=>{saveData.cancel();clearTimeout(A.cloudT);if(A.frame){A.frame.remove();A.frame=null}A.cloudT=null;A.idbP=null;A.idb=null;A.cloudPrev=null;A.dirty=false;A.lastData=null}}})();
 window.AV=AV;
 
 /* add / edit an app */
@@ -7098,6 +7145,7 @@ async function clearAppData(n){if(!await confirmBox('Reset progress?','Saved pro
   const here=AV.isOpen()&&S.route.id===n.id;if(here)AV.forget();if(S.uid&&S.db)await bigDel('data/users/'+S.uid+'/app-'+n.id);await AppIDB.clear(n.id);try{localStorage.removeItem('folio:app:'+n.id)}catch(e){}toast('Progress cleared');if(here)AV.reopen()}
 async function downloadAppHtml(n){if(!n.assetId)return;try{const t=await fetchAssetText(n.assetId);saveFile(safeName(n.title)+'.html',t)}catch(e){toast('Could not load the app file.','err')}}
 function appMenu(btn,n,inViewer){const items=[
+  inViewer&&n.assetId&&window.AV&&AV.restart?{icon:'refresh',label:'Restart app',fn:()=>AV.restart()}:null,
   {icon:'text',label:'Edit details…',fn:()=>appDialog(n)},
   n.assetId?{icon:'upload',label:'Replace HTML file…',fn:()=>replaceAppHtml(n)}:null,
   n.sourceUrl?{icon:'ext',label:'Open original in Claude',fn:()=>window.open(n.sourceUrl,'_blank','noopener')}:null,
