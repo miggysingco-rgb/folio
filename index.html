@@ -128,6 +128,8 @@ label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:60
 .selbar .btn{background:transparent;color:var(--surface);border-color:rgba(255,255,255,.25)}
 .selbar .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .fab-side{display:none}
+.meta .trash-left{color:var(--warn);font-weight:600}
+.lib-tip{flex-wrap:wrap}.lib-tip .tip-t{flex:1 1 220px;min-width:0}.lib-tip .tip-a{display:flex;gap:6px;flex:none}
 .banner{margin:0 max(16px,env(safe-area-inset-right,0px)) 12px 22px;padding:10px 14px;border-radius:10px;background:var(--accent-soft);color:var(--ink);font-size:13.5px;display:flex;gap:10px;align-items:center}
 
 /* ---------- menus, dialogs, toasts ---------- */
@@ -330,6 +332,15 @@ body:has(.ed) .fo-pill{display:none}
 .cc-foot .sp{flex:1}
 .cc-foot .btn{height:30px;font-size:13px}
 .cmt-card.sheet{left:8px!important;right:8px;width:auto;top:auto!important;bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+/* Dec 22: on-screen keyboard. iOS keeps the page at full height behind the keyboard, so while typing the comment card sits
+   just above the keyboard, and text notes, the editor (Ask Claude, Find) and dialogs shrink to the part of the screen that shows */
+html.kb .tn,html.kb .ed{height:var(--vvh,100%);transform:translateY(var(--vvp,0px))}
+html.kb .scrim,html.kb .fo-scrim{top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%)}
+html.kb .dlg{max-height:calc(var(--vvh,100dvh) - 24px)}
+html.kb .fo-panel{max-height:calc(var(--vvh,100dvh) - 24px)}
+html.kb .toasts{bottom:calc(12px + var(--kb,0px))}
+.cmt-card.sheet{bottom:calc(10px + max(var(--kb,0px),env(safe-area-inset-bottom,0px)));max-height:calc(var(--vvh,100dvh) - 20px - env(safe-area-inset-top,0px));overflow:auto;overscroll-behavior:contain}
+html.kb .cmt-card.sheet .cc-body textarea{max-height:calc(var(--vvh,100dvh) * .32)}
 .cm-tools{display:flex;flex-direction:column;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}
 .cm-tools .seg{align-self:flex-start}
 .cm-tools .seg .btn i{font-style:normal;font-family:var(--f-mono);font-size:11px;opacity:.65}
@@ -4087,10 +4098,33 @@ var FOUI = (function () {
   try { Object.defineProperty(window, 'claude', { value: claude, configurable: true }); } catch (e) { window.claude = claude; }
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(function (p) { FO.persisted = p;
     /* Dec 22: in a plain Safari tab, Safari may clear Folio's notes after about a week without a visit */
-    var home = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
-    var last = +(localStorage.getItem('folio:persistTip') || 0);
-    if (!p && !home && Date.now() - last > 14 * 864e5) setTimeout(function () { try { localStorage.setItem('folio:persistTip', String(Date.now())); if (typeof toast === 'function') toast('Safari can clear Folio’s saved notes if you don’t open it for a while. Add Folio to your Home Screen (Share › Add to Home Screen), or save a backup now and then.', null, 9000); } catch (e) {} }, 5000);
+    if (!p && !FO.isHome() && typeof renderLibrary === 'function') try { if (S.route.name === 'lib') renderLibrary(); } catch (e) {}
   }, function () {}); } catch (e) {}
+  /* Dec 22: a plain Safari tab can lose Folio's notes when it goes unused for a while (Safari clears a site's storage after
+     about a week without a visit; the Home Screen app keeps it). The library shows a tip until Folio is on the Home Screen,
+     and reminds about a backup once a week. */
+  function lsNum(k) { try { return +(localStorage.getItem(k) || 0); } catch (e) { return 0; } }
+  function lsPut(k, v) { try { localStorage.setItem(k, String(v)); } catch (e) {} }
+  var IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  FO.isHome = function () { return !!((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true); };
+  if (!lsNum('folio:firstSeen')) lsPut('folio:firstSeen', Date.now());
+  FO.lastBackup = function () { return lsNum('folio:lastBackup'); };
+  FO.markBackup = function () { lsPut('folio:lastBackup', Date.now()); };
+  FO.snooze = function (k) { lsPut(k, Date.now()); };
+  FO.homeTip = function () {
+    if (!/^https?:$/.test(location.protocol) || FO.isHome()) return '';
+    if (IOS) return 'Safari can clear Folio’s notes if this tab goes unused for a while. Add Folio to your Home Screen: tap Share, then Add to Home Screen, and open it from there.';
+    if (FO.persisted === false) return 'This browser may clear Folio’s notes when the device runs low on space. Install Folio from the address bar, or save a backup now and then.';
+    return '';
+  };
+  FO.notice = function (count) {
+    var now = Date.now(), home = FO.homeTip();
+    if (home && now - lsNum('folio:homeTipSnooze') > 3 * 864e5) return { kind: 'home', text: home, snoozeKey: 'folio:homeTipSnooze' };
+    var last = lsNum('folio:lastBackup'), since = last || lsNum('folio:firstSeen') || now;
+    if (count > 0 && now - since > 7 * 864e5 && now - lsNum('folio:backupTipSnooze') > 3 * 864e5)
+      return { kind: 'backup', text: last ? 'Your last backup of offline Folio was ' + Math.floor((now - last) / 864e5) + ' days ago.' : 'You haven’t saved a backup of offline Folio yet.', snoozeKey: 'folio:backupTipSnooze' };
+    return null;
+  };
 
   /* ---------- study apps: keep the fonts and scripts they load from the internet ---------- */
   function timed(url, ms) {
@@ -4211,8 +4245,11 @@ var FOUI = (function () {
       return;
     }
     var input = el('input', { type: 'file', accept: '.zip,application/zip', style: 'display:none' });
-    var load = el('button', { class: 'fo-btn pri', type: 'button', text: 'Load a backup' });
-    var save = el('button', { class: 'fo-btn', type: 'button', text: 'Save a backup' });
+    var load = el('button', { class: 'fo-btn', type: 'button', text: 'Restore from a backup' });
+    var save = el('button', { class: 'fo-btn pri', type: 'button', text: 'Back up everything' });
+    var lastP = el('p', { style: 'margin:8px 0 0;font-size:13px' });
+    function showLast() { var t = FO.lastBackup(); lastP.textContent = t ? 'Last backup from this device: ' + new Date(t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) + '.' : 'No backup saved from this device yet.'; }
+    showLast();
     var appsP = el('p', { text: 'Checking…' }), appsBtn = el('button', { class: 'fo-btn', type: 'button', text: 'Save them now', style: 'display:none' });
     function setBusy(b) { ctx.busy(b); load.disabled = save.disabled = appsBtn.disabled = !!b; }
     async function refresh() {
@@ -4250,13 +4287,18 @@ var FOUI = (function () {
         st.progress(null); st.set('Backup ready (' + FOUI.fmtSize(r.blob.size) + ').');
         setBusy(false);
         await downloadsNS.save({ filename: r.filename, data: r.blob });
-        st.set('Saved ' + r.filename + '. In Folio inside Claude, open Offline copy and load this file to bring your offline work back.', 'ok');
+        FO.markBackup(); showLast(); try { if (S.route.name === 'lib') renderLibrary(); } catch (e) {}
+        st.set('Saved ' + r.filename + '. Keep it somewhere safe, like Files or iCloud Drive. To restore, tap Restore from a backup here. To bring this work into Folio inside Claude, open Backup there and load this file.', 'ok');
       } catch (e) { st.progress(null); setBusy(false); if (e && e.code === 'declined') st.set('Save cancelled.'); else st.set(FOUI.errText(e), 'err'); }
     });
     appsBtn.addEventListener('click', async function () { setBusy(true); appsP.textContent = 'Saving…'; await apps(true); setBusy(false); });
     body.appendChild(stats);
-    body.appendChild(el('div', { class: 'fo-row' }, load, save, input));
+    body.appendChild(el('div', { class: 'fo-row' }, save, load, input));
     body.appendChild(st.node);
+    body.appendChild(el('p', { style: 'margin:10px 0 0;font-size:13px;color:var(--muted,#5B6878)', text: 'A backup is one file with all your notes, pages, handwriting, PDFs, study apps and their saved progress. Restoring adds back anything missing; for notes on both sides, the newer copy wins.' }));
+    body.appendChild(lastP);
+    var homeT = FO.homeTip();
+    if (homeT) body.appendChild(el('div', { class: 'fo-sec' }, el('h3', { text: 'Keep your notes safe' }), el('p', { text: homeT })));
     body.appendChild(el('div', { class: 'fo-sec' }, el('h3', { text: 'Moving your work' }),
       el('p', { text: 'To bring in new material: in Folio inside Claude, open Offline copy, save a backup, then load it here. To send back what you wrote here, save a backup here and load it there. The newer copy of each note wins.' })));
     body.appendChild(el('div', { class: 'fo-sec' }, el('h3', { text: 'Study apps' }), appsP, appsBtn));
@@ -4264,12 +4306,14 @@ var FOUI = (function () {
       el('p', { text: 'Ask AI, handwriting to text and Claude voices need Claude. Apps that read aloud use this device\u2019s own voices instead.' }),
       el('p', { style: 'font-size:12px;margin:0', text: 'Offline build ' + FO.build + (location.protocol === 'file:' ? ' \u00b7 opened as a file' : '') })));
     refresh(); apps(false);
+    if (wantSave) { wantSave = false; save.click(); }
   }
-  var mounted = null;
+  var mounted = null, wantSave = false;
   function start() {
     if (mounted) return;
     mounted = FOUI.mount({ label: 'Offline', title: 'Folio offline', dot: true, build: panel });
     FO.panel = mounted;
+    window.folioBackup = { open: function () { mounted.open(); }, now: function () { wantSave = true; mounted.open(); setTimeout(function () { wantSave = false; }, 1500); } };
     setTimeout(async function () {
       try {
         if (FO.storageError) { mounted.setDot('warn'); mounted.open(); return; }
@@ -4285,7 +4329,7 @@ var FOUI = (function () {
   if (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator) {
     addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function (e) { console.warn('offline cache', e); }); });
     /* the saved copy opens instantly; when a newer Folio has been downloaded in the background, offer it */
-    window.FOLIO_BUILD = 'folio-shell 2026-12-01 14:30 find';
+    window.FOLIO_BUILD = 'folio-shell 2026-12-22 backup keyboard';
     navigator.serviceWorker.addEventListener('message', function (e) {
       var d = e.data || {}; if (d.type !== 'folio-update' || (d.version && d.version === window.FOLIO_BUILD) || document.getElementById('fo-upd')) return;
       var b = document.createElement('button'); b.id = 'fo-upd'; b.type = 'button'; b.textContent = 'New version of Folio ready \u00b7 Tap to reload';
@@ -4297,6 +4341,21 @@ var FOUI = (function () {
 </script>
 <script>
 "use strict";
+/* Dec 22: on-screen keyboard. Keeps --kb (how far the keyboard covers the bottom of the screen), --vvh (height that shows)
+   and --vvt/--vvp (how far iOS has slid the page up) on <html>, with class kb while typing. */
+const KB={open:false,h:0};
+(function(){const vv=window.visualViewport;if(!vv)return;const R=document.documentElement;let raf=0;
+  const typing=el=>!!el&&(el.tagName==='TEXTAREA'||el.isContentEditable||(el.tagName==='INPUT'&&!/^(button|checkbox|radio|range|file|color|submit|reset|image)$/i.test(el.type||'')));
+  function upd(){raf=0;const cover=innerHeight-vv.height;const open=cover>80&&vv.scale<1.05&&typing(document.activeElement);
+    const kb=open?Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)):0;const was=KB.open;KB.open=open;KB.h=kb;
+    R.classList.toggle('kb',open);R.style.setProperty('--kb',kb+'px');R.style.setProperty('--vvh',Math.round(open?vv.height:innerHeight)+'px');
+    R.style.setProperty('--vvt',Math.round(open?vv.offsetTop:0)+'px');R.style.setProperty('--vvp',Math.round(open?(vv.pageTop||0):0)+'px');
+    try{KB.cb&&KB.cb()}catch(e){}
+    if(open&&!was){const a=document.activeElement;setTimeout(()=>{try{if(a&&a.tagName==='TEXTAREA'&&a.closest('.tn-edit')){const r=a.getBoundingClientRect();if(r.bottom>vv.offsetTop+vv.height)a.scrollIntoView({block:'nearest'})}}catch(e){}},60)}}
+  const q=()=>{if(!raf)raf=requestAnimationFrame(upd)};vv.addEventListener('resize',q);vv.addEventListener('scroll',q);
+  addEventListener('focusin',()=>{q();setTimeout(q,350)});addEventListener('focusout',()=>setTimeout(q,80));q()})();
+const visTop=()=>window.visualViewport&&KB.open?visualViewport.offsetTop:0;
+const visBottom=()=>window.visualViewport&&KB.open?visualViewport.offsetTop+visualViewport.height:innerHeight;
 /* ================= helpers ================= */
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -4563,7 +4622,7 @@ async function boot(){
     scheduleLib()}).catch(()=>{}));
   S.db=await dbP;
   if(!S.db){S.offline=true;S.loaded=true;render();return}
-  let got=0;const done=()=>{if(++got===3)Promise.race([thumbsP,new Promise(r=>setTimeout(r,300))]).then(()=>{S.loaded=true;openFromHash();setTimeout(()=>bmBackfill().catch(e=>console.warn(e)),3000)})};const seen={};
+  let got=0;const done=()=>{if(++got===3)Promise.race([thumbsP,new Promise(r=>setTimeout(r,300))]).then(()=>{S.loaded=true;openFromHash();setTimeout(()=>bmBackfill().catch(e=>console.warn(e)),3000);setTimeout(()=>sweepTrash(),8000)})};const seen={};
   for(const col of ['folders','subjects','notes']){
     S.db.collection(col).limit(1000).onSnapshot(snap=>{const m=new Map();snap.docs.forEach(d=>m.set(d.id,{id:d.id,...d.data()}));S[col]=m;
       if(!seen[col]){seen[col]=1;done()}onData(col)},err=>{console.warn(col,err);toast(errText(err),'err')})}
@@ -4666,9 +4725,16 @@ function renderSide(){
   for(const s of [...S.subjects.values()].sort((a,b)=>a.name.localeCompare(b.name)))
     sc.append(sideRow({dot:s.color,label:s.name,n:notes.filter(n=>n.subjectId===s.id).length||null,on:v.kind==='subject'&&v.id===s.id,onclick:()=>setView({kind:'subject',id:s.id}),more:S.canWrite?b=>subjectMenu(b,s):null}));
   if(!S.subjects.size)sc.append(h('div',{style:{fontSize:'13px',color:'var(--faint)',padding:'4px 10px'}},'Tag notes by course or topic'));
-  sc.append(h('div',{class:'side-h'}),sideRow({icon:'trash',label:'Recently deleted',n:[...S.notes.values()].filter(n=>n.trashed).length||null,on:v.kind==='trash',onclick:()=>setView({kind:'trash'})}));
+  sc.append(h('div',{class:'side-h'}),sideRow({icon:'trash',label:'Recently deleted',n:[...S.notes.values()].filter(n=>n.trashed).length||null,on:v.kind==='trash',onclick:()=>setView({kind:'trash'})}),
+    S.offline?null:sideRow({icon:'download',label:'Back up everything',onclick:()=>{const sd=$('#side');if(sd)sd.classList.remove('open');backupNow()}}));
   side.append(sc,h('div',{class:'side-foot'},h('b',null,'Offline copy. '),'Everything here is kept on this device. New material from Claude comes in through a backup: tap ',h('b',null,'Offline'),' at the bottom right.'));
   return side}
+/* Dec 22: one tap saves a backup of everything (notes, pages, handwriting, PDFs, study apps and their progress) */
+function backupNow(){if(window.folioBackup&&window.folioBackup.now)window.folioBackup.now();else toast('Backup is still starting. Try again in a moment.')}
+function libNotice(){const F=window.__FO;if(S.offline||!F||typeof F.notice!=='function')return null;let n=null;try{n=F.notice(liveNotes().length)}catch(e){}if(!n)return null;
+  return h('div',{class:'banner lib-tip'},ico('info'),h('span',{class:'tip-t'},n.text),h('span',{class:'tip-a'},
+    h('button',{class:'btn sm primary',onclick:()=>backupNow()},n.kind==='backup'?'Back up now':'Save a backup'),
+    h('button',{class:'btn sm ghost',onclick:()=>{try{F.snooze(n.snoozeKey)}catch(e){}renderLibrary()}},'Not now')))}
 function viewTitle(){const v=S.view;if(v.kind==='folder'){const f=S.folders.get(v.id);return f?f.name:'Folder'}if(v.kind==='subject'){const s=S.subjects.get(v.id);return s?s.name:'Subject'}
   return({all:'All notes',recent:'Recent',starred:'Starred',claude:'From Claude',apps:'Study apps',unfiled:'Unfiled',trash:'Recently deleted'})[v.kind]||'All notes'}
 function viewNotes(){const v=S.view;let list=v.kind==='trash'?[...S.notes.values()].filter(n=>n.trashed):liveNotes();
@@ -4702,6 +4768,7 @@ function renderMain(){
   main.append(top);
   if(S.offline)main.append(h('div',{class:'banner'},ico('info'),'Open Folio inside Claude while signed in to save and sync your notes.'));
   else if(!S.canWrite)main.append(h('div',{class:'banner'},ico('info'),'You can read these notes. Only the owner and editors can change them.'));
+  {const tip=v.kind==='trash'?null:libNotice();if(tip)main.append(tip)}
   const filt=h('div',{class:'filters'});
   if(S.subjects.size&&v.kind!=='subject'){filt.append(h('button',{class:'chip'+(!S.subj?' on':''),onclick:()=>{S.subj=null;renderLibrary()}},'All subjects'));
     for(const s of [...S.subjects.values()].sort((a,b)=>a.name.localeCompare(b.name)))filt.append(h('button',{class:'chip'+(S.subj===s.id?' on':''),onclick:()=>{S.subj=S.subj===s.id?null:s.id;renderLibrary()}},h('span',{class:'dot',style:{'--c':s.color}}),s.name))}
@@ -4714,6 +4781,7 @@ function renderMain(){
   else{const g=h('div',{class:'grid'});let ci=0;for(const n of list){const c=card(n);cardIn(c,ci++);g.append(c)}shelf.append(g)}
   if(v.kind==='folder'&&S.loaded){const subs=childFolders(v.id);if(subs.length){const fg=h('div',{class:'filters',style:{padding:'0 0 16px'}},h('span',{style:{fontSize:'12px',fontWeight:700,color:'var(--faint)',letterSpacing:'.08em',textTransform:'uppercase'}},'Subfolders'),
     ...subs.map(f=>h('button',{class:'chip',onclick:()=>{S.expanded.add(v.id);setView({kind:'folder',id:f.id})}},h('span',{class:'dot',style:{'--c':f.color||'#8A96A5'}}),f.name)));shelf.prepend(fg)}}
+  if(v.kind==='trash'&&S.loaded&&list.length)shelf.prepend(h('div',{class:'banner',style:{margin:'0 0 14px'}},ico('info'),'Notes here are deleted for good 30 days after you delete them. Restore a note to keep it.'));
   main.append(shelf);
   if(S.selMode){const ids=[...S.sel];const bar=h('div',{class:'selbar'},h('span',{style:{fontWeight:600,fontSize:'14px',marginRight:'6px'}},ids.length+' selected'));
     if(v.kind==='trash'){bar.append(h('button',{class:'btn sm',disabled:!ids.length,onclick:()=>restoreNotes(ids)},ico('restore'),'Restore'),h('button',{class:'btn sm',disabled:!ids.length,onclick:()=>purgeNotes(ids)},ico('trash'),'Delete forever'))}
@@ -4723,9 +4791,10 @@ function renderMain(){
       h('button',{class:'btn sm',disabled:!ids.length,onclick:()=>trashNotes(ids)},ico('trash'),'Delete'))}
     bar.append(h('button',{class:'btn sm',onclick:()=>{S.selMode=false;S.sel.clear();renderLibrary()}},'Cancel'));main.append(bar)}
   return main}
+function trashLeftText(n){const d=trashDaysLeft(n);return d<=1?'Deleted for good within a day':'Deleted for good in '+d+' days'}
 function emptyState(v){const e=h('div',{class:'empty'});
   if(S.q){e.append(h('div',{class:'art'},ico('search')),h('h3',null,'No matches'),h('p',null,'Nothing matches “'+S.q+'”.'));return e}
-  const msg={trash:['Nothing deleted','Deleted notes wait here so you can restore them.'],starred:['No starred notes','Tap the star on a note to keep it handy.'],claude:['Nothing from Claude yet','Ask Claude in any chat to add a note or PDF to Folio.'],apps:['No study apps yet','Add an HTML app you made with Claude, or ask Claude in any chat to add one to Folio.']}[v.kind]||['This shelf is empty','Create a notebook, write a note, or import a PDF to get started.'];
+  const msg={trash:['Nothing deleted','Deleted notes wait here for 30 days so you can restore them.'],starred:['No starred notes','Tap the star on a note to keep it handy.'],claude:['Nothing from Claude yet','Ask Claude in any chat to add a note or PDF to Folio.'],apps:['No study apps yet','Add an HTML app you made with Claude, or ask Claude in any chat to add one to Folio.']}[v.kind]||['This shelf is empty','Create a notebook, write a note, or import a PDF to get started.'];
   e.append(h('div',{class:'art'},ico(v.kind==='trash'?'trash':v.kind==='claude'?'spark':v.kind==='apps'?'play':'book')),h('h3',null,msg[0]),h('p',{style:{maxWidth:'40ch',margin:0}},msg[1]));
   if(v.kind==='apps'&&S.canWrite&&!S.offline)e.append(h('button',{class:'btn primary',style:{marginTop:'6px'},onclick:()=>appDialog()},ico('play'),'Add HTML app'));
   else if(S.canWrite&&!S.offline&&!['trash','claude','starred'].includes(v.kind))e.append(h('div',{style:{display:'flex',gap:'8px',flexWrap:'wrap',justifyContent:'center',marginTop:'6px'}},
@@ -4747,7 +4816,7 @@ function card(n){
   cover.append(h('div',{class:'check'},h('span',null,sel?ico('check'):null)));
   const pagesN=n.kind==='pages'?(n.pageIds||[]).length:0;
   c.append(cover,h('div',{class:'meta'},h('div',{class:'t'},n.title||'Untitled'),h('div',{class:'s'},sub?h('span',{class:'sub'},h('span',{class:'dot',style:{'--c':sub.color}}),sub.name):null,
-    h('span',null,(n.kind==='app'?(n.openedAt?'Played '+ago(n.openedAt):'Not opened yet'):ago(n.updatedAt))+(pagesN?' · '+pagesN+' p':'')),n.source==='claude'?h('span',{title:'Added by Claude',style:{color:'var(--accent)',display:'inline-flex'}},ico('spark')):null)));
+    S.view.kind==='trash'?h('span',{class:'trash-left'},trashLeftText(n)):h('span',null,(n.kind==='app'?(n.openedAt?'Played '+ago(n.openedAt):'Not opened yet'):ago(n.updatedAt))+(pagesN?' · '+pagesN+' p':'')),n.source==='claude'?h('span',{title:'Added by Claude',style:{color:'var(--accent)',display:'inline-flex'}},ico('spark')):null)));
   if(!S.selMode&&S.canWrite&&S.view.kind!=='trash'){const mb=h('button',{class:'ib menu-b','aria-label':'More for '+(n.title||'note'),onclick:e=>{e.stopPropagation();n.kind==='app'?appMenu(mb,n):noteMenu(mb,n)}},ico('more'));c.append(mb);if(COARSE)longPress(c,()=>{n.kind==='app'?appMenu(mb,n):noteMenu(mb,n)})}
   return c}
 
@@ -4782,12 +4851,26 @@ async function moveNotes(ids,fid){for(const id of ids)if(S.notes.get(id))await d
 async function setSubject(ids,sid){for(const id of ids)await dbUpd(notePath(id),{subjectId:sid||null}).catch(()=>{});S.sel.clear();S.selMode=false;if(S.route.name==='lib')renderLibrary()}
 async function trashNotes(ids){for(const id of ids)await dbUpd(notePath(id),{trashed:true,trashedAt:Date.now()}).catch(()=>{});S.sel.clear();S.selMode=false;
   const t=toast(h('span',null,(ids.length===1?'Note':ids.length+' notes')+' moved to Recently deleted. ',h('button',{class:'btn sm',style:{marginLeft:'6px'},onclick:()=>{restoreNotes(ids);t.remove()}},'Undo')),null,5000)}
-async function restoreNotes(ids){for(const id of ids)await dbUpd(notePath(id),{trashed:false}).catch(()=>{});S.sel.clear();S.selMode=false;renderLibrary()}
+async function restoreNotes(ids){for(const id of ids)await dbUpd(notePath(id),{trashed:false,trashedAt:null}).catch(()=>{});S.sel.clear();S.selMode=false;renderLibrary()}
 async function purgeNotes(ids){if(!await confirmBox('Delete forever?',(ids.length===1?'This note':'These '+ids.length+' notes')+' and their pages will be removed for good. This cannot be undone.','Delete forever'))return;
+  await purgeNow(ids);S.sel.clear();S.selMode=false;toast('Deleted');renderLibrary()}
+async function purgeNow(ids){
   const files=new Set(),addFiles=(o,set)=>{if(!o)return;if(o.assetId)set.add(o.assetId);for(const it of o.items||[])if(it&&it.assetId)set.add(it.assetId)};
   for(const id of ids){const n=S.notes.get(id);addFiles(n,files);if(n&&n.kind==='pages'){let raw=new Map();try{raw=await getPages(id,true)}catch(e){}for(const p of raw.values())addFiles(p,files);for(const pid of n.pageIds||[])await deletePageDoc(id,pid,raw.get(pid))}await dbDel('notetext/'+id);
     if(n&&n.kind==='app'&&S.uid){await bigDel('data/users/'+S.uid+'/app-'+id);await AppIDB.clear(id).catch(()=>{})}await dbDel(notePath(id))}
-  S.sel.clear();S.selMode=false;toast('Deleted');renderLibrary();freeFiles(files,new Set(ids)).catch(e=>console.warn('free files',e))}
+  freeFiles(files,new Set(ids)).catch(e=>console.warn('free files',e))}
+/* Dec 22: notes stay in Recently deleted for 30 days, then they (and the files no other note uses) are deleted for good.
+   A note in Recently deleted with no date yet starts its 30 days now. Runs once Folio has loaded, then every few hours. */
+const TRASH_DAYS=30,DAY_MS=864e5;
+function trashDaysLeft(n){const t=+n.trashedAt||0;if(!t)return TRASH_DAYS;return Math.max(0,Math.ceil((t+TRASH_DAYS*DAY_MS-Date.now())/DAY_MS))}
+let trashSweepAt=0,trashSweeping=false;
+async function sweepTrash(){if(trashSweeping||!S.loaded||!S.canWrite||!S.db||S.offline)return;if(Date.now()-trashSweepAt<6*3600e3)return;trashSweeping=true;trashSweepAt=Date.now();
+  try{const now=Date.now(),old=[];for(const n of S.notes.values()){if(!n.trashed)continue;const t=+n.trashedAt||0;
+      if(!t||t>now+DAY_MS){await dbUpd(notePath(n.id),{trashedAt:now}).catch(()=>{});continue}
+      if(now-t>=TRASH_DAYS*DAY_MS)old.push(n.id)}
+    if(old.length){await purgeNow(old);for(const id of old)S.sel.delete(id);toast((old.length===1?'1 note':old.length+' notes')+' left Recently deleted after 30 days and '+(old.length===1?'was':'were')+' deleted for good.',null,6000);if(S.route.name==='lib')renderLibrary()}}
+  catch(e){console.warn('empty trash',e)}finally{trashSweeping=false}}
+setInterval(()=>sweepTrash(),30*60e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(sweepTrash,4000)});
 /* Dec 22: files of notes deleted forever are removed too, but only ones no other note uses (duplicated and combined notes, and
    notes in Recently deleted, share files). If any note's pages can't be read, nothing is removed. */
 async function freeFiles(files,gone){if(!files.size||!S.assets||!S.assets.delete||S.notes.size>=1000)return;const used=new Set();
@@ -5163,6 +5246,9 @@ function open(note){if(E.nid)close();reset();E.note=note;E.nid=note.id;E.order=(
   body.append(E.thumbsEl,E.scroller,E.ind);E.body=body;E.root.append(body);applyRootClass();
   E.io=new IntersectionObserver(ents=>{for(const en of ents){const pv=E.views.get(en.target.dataset.id);if(!pv)continue;pv.visible=en.isIntersecting;pv.el.classList.toggle('near',en.isIntersecting);if(en.isIntersecting)queueRender(pv);else{if(pv.task){try{pv.task.cancel()}catch(_){}}freePage(pv)}}},{root:E.scroller,rootMargin:COARSE?'900px 0px':'1300px 0px'});
   E.tio=new IntersectionObserver(ents=>{for(const en of ents)if(en.isIntersecting)drawThumb(en.target.dataset.id)},{root:E.thumbsEl,rootMargin:'300px'});
+  /* Dec 22: page pictures in the sidebar far from view are let go and drawn again when they come back */
+  E.tfo=new IntersectionObserver(ents=>{for(const en of ents){const t=en.target;if(en.isIntersecting||!t.dataset.drawn||thumbBusyIds.has(t.dataset.id))continue;const tc=$('canvas',t);if(!tc)continue;
+    const hh=Math.max(1,Math.round(120*tc.height/Math.max(1,tc.width)));tc.width=120;tc.height=hh;delete t.dataset.drawn}},{root:E.thumbsEl,rootMargin:'2400px 0px'});
   E.scroller.addEventListener('scroll',onScroll,{passive:true});gestureSetup(E.scroller);handSetup(E.scroller);E.root.classList.toggle('fingerdraw',fingerDraws());
   E.scroller.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();wheelZoom(e)}},{passive:false});
   document.addEventListener('keydown',onKey);document.addEventListener('keyup',onKeyUp);addEventListener('blur',spaceOff);document.addEventListener('selectionchange',onSelChange);addEventListener('resize',onResize);
@@ -5170,7 +5256,7 @@ function open(note){if(E.nid)close();reset();E.note=note;E.nid=note.id;E.order=(
   /* a PDF starts its reader while the page list is still loading, instead of after the first page is laid out */
   if(note.origin==='pdf')pdfjs().catch(()=>{});
   if(S.db)E.unsub=S.db.collection('notes/'+E.nid+'/pages').limit(1000).onSnapshot(onPagesSnap,err=>toast(errText(err),'err'));}
-function close(){if(!E.nid)return;try{commitEdit()}catch(e){}try{cmClose()}catch(e){}try{flush()}catch(e){}E.unsub&&E.unsub();E.io&&E.io.disconnect();E.tio&&E.tio.disconnect();document.removeEventListener('keydown',onKey);document.removeEventListener('keyup',onKeyUp);removeEventListener('blur',spaceOff);E.spaceHand=false;document.removeEventListener('selectionchange',onSelChange);removeEventListener('resize',onResize);
+function close(){if(!E.nid)return;try{commitEdit()}catch(e){}try{cmClose()}catch(e){}try{flush()}catch(e){}E.unsub&&E.unsub();E.io&&E.io.disconnect();E.tio&&E.tio.disconnect();E.tfo&&E.tfo.disconnect();document.removeEventListener('keydown',onKey);document.removeEventListener('keyup',onKeyUp);removeEventListener('blur',spaceOff);E.spaceHand=false;document.removeEventListener('selectionchange',onSelChange);removeEventListener('resize',onResize);
   try{stopInertia()}catch(e){}TQ=null;hideFloat();closePop();hideFmtBar();laserReset();cmClose();bmFlush();E.nid=null;
   /* give back the memory of every drawn page right away (canvases are the biggest memory users on iPhone and iPad) */
   for(const pv of E.views.values()){try{if(pv.task)pv.task.cancel()}catch(_){}for(const c of [pv.bg,pv.ink,pv.live]){c.width=0;c.height=0}pv.rendered=false;pv.visible=false}
@@ -5390,19 +5476,27 @@ async function renderPage(pv,force){if(pv.busy){if(force)pv.upgrade=true;return}
   if(tok!==pv.token||!pv.visible){pv.busy=false;if(pv.upgrade&&pv.visible)queueRender(pv);return}
   if(pv.iw!==iw0){pv.busy=false;pv.upgrade=pv.rendered;queueRender(pv);return}/* the zoom changed while drawing: draw again at the new size */
   bgc.className='bg';bgc.style.width=pv.iw+'px';bgc.style.height=pv.ih+'px';if(pv.bg!==bgc){pv.bg.replaceWith(bgc);pv.bg=bgc}pv.skel.hidden=true;if(!force&&pv.inner.animate)try{pv.inner.animate([{opacity:0},{opacity:1}],{duration:320,easing:'cubic-bezier(.2,.8,.3,1)'})}catch(_){}
-  pv.ink.width=W;pv.ink.height=H;pv.ink.style.width=pv.iw+'px';pv.ink.style.height=pv.ih+'px';
+  pv.bgReal=true;pv.ink.width=0;pv.ink.height=0;pv.ink.style.width=pv.iw+'px';pv.ink.style.height=pv.ih+'px';/* Dec 22: the ink layer is only made for pages with ink (drawInk makes it) */
   if(pv.live.width){pv.live.width=0;pv.live.height=0}
   pv.dpr=dpr;pv.lowres=fast;drawInk(pv);if(!force||!pv.items.childElementCount)renderItems(pv);else placeItems(pv);const wasTl=pv.tlDone&&force;pv.rendered=true;pv.busy=false;if(fast)sharpenSoon();if(pv.upgrade&&pv.visible)queueRender(pv);
   if(!force)buildEdl(pv);if(wasTl)return;pv.tlDone=false;
   if(pg.kind==='pdf'&&wantText())renderTextLayer(pv,pg);else pv.tl.innerHTML='';
   if(!pv.visible)freePage(pv)}
 function freePage(pv){if(!pv.rendered||pv.busy)return;if(E.editing&&E.editing.pv===pv)return;const ph=h('canvas',{class:'bg'});pv.bg.replaceWith(ph);pv.bg=ph;pv.skel.hidden=false;
-  for(const c of [pv.ink,pv.live]){c.width=0;c.height=0}if(E.livePv===pv)E.livePv=null;pv.tl.innerHTML='';pv.edl.innerHTML='';pv.tlDone=false;pv.rendered=false;
+  for(const c of [pv.ink,pv.live]){c.width=0;c.height=0}if(E.livePv===pv)E.livePv=null;pv.tl.innerHTML='';pv.edl.innerHTML='';pv.tlDone=false;pv.rendered=false;pv.bgReal=false;
+  /* Dec 22: far pages also let go of their pictures, text boxes, pins and tape (drawn again when the page comes back).
+     Not while something on the page is selected or open, or during a tape quiz. */
+  if(!(E.itemSel&&E.itemSel.pid===pv.id)&&!(CM.card&&CM.pid===pv.id)&&!TQ&&!(E.sel&&E.sel.pid===pv.id)){pv.items.innerHTML='';pv.notes.innerHTML='';if(pv.hl)pv.hl.innerHTML='';if(pv.tape)pv.tape.innerHTML=''}
   const pg=E.pages.get(pv.id);if(pg&&pg.kind==='pdf'&&pdfCache.has(pg.assetId))loadPdf(pg.assetId).then(d=>d.getPage(pg.pdfPage)).then(p=>p.cleanup()).catch(()=>{})}
 async function renderTextLayer(pv,pg){pv.tlDone=true;try{const lib=await pdfjs();const doc=await loadPdf(pg.assetId);const p=await doc.getPage(pg.pdfPage);const vp1=p.getViewport({scale:1});pv.tlW=vp1.width;const vp=p.getViewport({scale:pv.iw/vp1.width});
   pv.tl.innerHTML='';pv.gsIdx=null;pv.tl.style.setProperty('--scale-factor',vp.scale);pv.tl.style.setProperty('--total-scale-factor',vp.scale);
   const tl=new lib.TextLayer({textContentSource:p.streamTextContent(),container:pv.tl,viewport:vp});await tl.render();pv.tl.append(h('div',{class:'endOfContent'}));markHits(pv)}catch(e){console.warn('text layer',e)}}
-function drawInk(pv,exclude){const pg=E.pages.get(pv.id);if(!pg||!pv.ink.width)return;const c=pv.ink.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,pv.ink.width,pv.ink.height);
+/* Dec 22: a page's ink layer is as big as the page picture, so pages with no handwriting, shapes or cover-ups don't get one
+   until something is drawn on them. Returns true when the layer is ready; 'fresh' when it was just made and fully drawn. */
+function pageNeedsInk(pg,pv){return !!((pg.strokes&&pg.strokes.length)||(pg.items||[]).some(i=>UNDER.has(i.type)||i.type==='pdftext')||(E.sel&&E.sel.pid===pv.id))}
+function ensureInk(pv,noDraw){if(pv.ink.width)return true;if(!pv.bgReal||!(pv.rendered||pv.busy)||!pv.bg.width||!pv.dpr)return false;
+  pv.ink.width=pv.bg.width;pv.ink.height=pv.bg.height;pv.ink.style.width=pv.bg.style.width||pv.iw+'px';pv.ink.style.height=pv.bg.style.height||pv.ih+'px';if(noDraw)return true;drawInk(pv);return 'fresh'}
+function drawInk(pv,exclude){const pg=E.pages.get(pv.id);if(!pg)return;if(!pv.ink.width&&!(pageNeedsInk(pg,pv)&&ensureInk(pv,true)))return;const c=pv.ink.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,pv.ink.width,pv.ink.height);
   const s=pv.s*pv.dpr;if((pg.items||[]).some(i=>UNDER.has(i.type)||i.type==='pdftext'))drawItems(c,pg,s,{pass:'under',skip:isHlMark});pv.dark=darkPaper(pv);drawStrokes(c,exclude?(pg.strokes||[]).filter((_,i)=>!exclude.has(i)):pg.strokes,s,pv);hlScratchFree();if(E.sel&&E.sel.pid===pv.id&&!exclude)drawSelBox(pv)}
 let scrollRaf=0;function onScroll(){if(selHlOn.size)schedSelHl();if(LZ.trails.length||LZ.dot)laserKick();if(scrollRaf)return;scrollRaf=requestAnimationFrame(()=>{scrollRaf=0;scrollWork()})}
 function scrollWork(){if(!E.scroller||!E.nid)return;E.scrollBusyUntil=Date.now()+200;const sc=E.scroller,mid=sc.scrollTop+sc.clientHeight/2;
@@ -5442,13 +5536,13 @@ function tqNext(ok){const c=tqCur();if(!c)return;if(ok){if(!c.again)TQ.first++}e
 function tqEnd(){if(!TQ)return;if(TQ.bar)TQ.bar.remove();tqMark(false);TQ=null}
 function scrollToPage(i,flash){const pv=E.views.get(E.order[i]);if(!pv)return;E.scroller.scrollTo({top:pv.el.offsetTop-20,behavior:'smooth'});if(flash){pv.el.classList.remove('flash');void pv.el.offsetWidth;pv.el.classList.add('flash')}}
 function buildThumbs(){if(!E.thumbsEl||E.thumbsEl.hidden)return;E.thumbsEl.innerHTML='';E.order.forEach((id,i)=>{const pg=E.pages.get(id);if(!pg)return;const a=pg.aspect||PAGE_ASPECT,r=(pg.rot||0)%180;
-  const cv=h('canvas',{width:120,height:Math.round(120*(r?1/a:a))});const t=h('div',{class:'thumb'+(i===E.current?' on':''),dataset:{id},onclick:()=>scrollToPage(i,true)},cv,String(i+1));E.thumbsEl.append(t);E.tio.observe(t)})}
+  const cv=h('canvas',{width:120,height:Math.round(120*(r?1/a:a))});const t=h('div',{class:'thumb'+(i===E.current?' on':''),dataset:{id},onclick:()=>scrollToPage(i,true)},cv,String(i+1));E.thumbsEl.append(t);E.tio.observe(t);if(E.tfo)E.tfo.observe(t)})}
 const thumbBusyIds=new Set();
 async function drawThumb(id){if(!E.thumbsEl||E.thumbsEl.hidden)return;const t=$('.thumb[data-id="'+id+'"]',E.thumbsEl);const pg=E.pages.get(id);if(!t||!pg||thumbBusyIds.has(id))return;thumbBusyIds.add(id);
-  try{const cv=await thumbFromView(id,pg)||await renderPageCanvas(pg,240,{bg:true,ink:true,items:true,rotate:true});const tc=$('canvas',t);tc.width=cv.width;tc.height=cv.height;tc.getContext('2d').drawImage(cv,0,0)}catch(e){}thumbBusyIds.delete(id)}
+  try{const cv=await thumbFromView(id,pg)||await renderPageCanvas(pg,240,{bg:true,ink:true,items:true,rotate:true});const tc=$('canvas',t);tc.width=cv.width;tc.height=cv.height;tc.getContext('2d').drawImage(cv,0,0);t.dataset.drawn='1'}catch(e){}thumbBusyIds.delete(id)}
 /* a page already on screen is shrunk from its own canvases instead of being drawn again */
-async function thumbFromView(id,pg){const pv=E.views.get(id);if(!pv||!pv.rendered||!pv.bg.width||!pv.ink.width)return null;
-  const W=240,H=Math.round(240*(pg.aspect||PAGE_ASPECT)),cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');c.drawImage(pv.bg,0,0,W,H);c.drawImage(pv.ink,0,0,W,H);
+async function thumbFromView(id,pg){const pv=E.views.get(id);if(!pv||!pv.rendered||!pv.bg.width||(!pv.ink.width&&pageNeedsInk(pg,pv)))return null;
+  const W=240,H=Math.round(240*(pg.aspect||PAGE_ASPECT)),cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');c.drawImage(pv.bg,0,0,W,H);if(pv.ink.width)c.drawImage(pv.ink,0,0,W,H);
   await drawItems(c,pg,W/1000,{pass:'under',skip:it=>!isHlMark(it)});await drawItems(c,pg,W/1000,{pass:'over'});const r=((pg.rot||0)%360+360)%360;if(!r)return cv;
   const out=document.createElement('canvas');const sw=r%180!==0;out.width=sw?H:W;out.height=sw?W:H;const o=out.getContext('2d');o.translate(out.width/2,out.height/2);o.rotate(r*Math.PI/180);o.drawImage(cv,-W/2,-H/2);return out}
 const refreshThumbs=debounce(ids=>{for(const id of ids)drawThumb(id)},900);
@@ -5476,7 +5570,7 @@ function updUndo(){const u=$('#b-undo'),r=$('#b-redo');if(u)u.disabled=!E.undo.l
 /* ---------- saving ---------- */
 function markDirty(pid){if(E.readOnly||!E.nid)return;E.dirty.add(pid);setSave('Saving…');flushSoon()}
 const flushSoon=debounce(()=>flush(),1100);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(E.nid)saveTyping();if(E.nid||SV.pend.size)flush()}else{if(SV.pend.size){SV.n=0;flush()}if(SV.tn.size&&SV.tnRetry)SV.tnRetry()}});addEventListener('pagehide',()=>{if(E.nid)saveTyping();if(E.nid||SV.pend.size)flush()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){/* Dec 22: in the background, keep only the pages on screen, so iOS is less likely to close Folio */for(const [k,c] of bgCache)if(!c.isConnected){c.width=0;c.height=0;bgCache.delete(k)}if(E.nid)saveTyping();if(E.nid||SV.pend.size)flush()}else{if(SV.pend.size){SV.n=0;flush()}if(SV.tn.size&&SV.tnRetry)SV.tnRetry()}});addEventListener('pagehide',()=>{if(E.nid)saveTyping();if(E.nid||SV.pend.size)flush()});
 /* Dec 22: switching apps or locking the phone keeps what is being typed in a text box or comment (iOS may close the tab later), without ending the typing */
 function saveTyping(){try{const ed=E.editing;if(ed&&!ed.removed&&ed.it&&ed.it.type!=='pdftext'){const t=readTx(ed.tx);if(t.trim()&&t!==ed.it.text){if(!ed.isNew)pushUndo(ed.pv.id);ed.it.text=t;E.dirty.add(ed.pv.id)}}}catch(e){}
   try{const ta=CM.ta,it=cmItem();if(ta&&it){const v=ta.value.trim();if(v&&v!==cmText(it).trim()){if(it.type==='note'){it.text=v;it.at=Date.now()}else it.note=v;E.dirty.add(CM.pid)}}}catch(e){}}
@@ -5709,7 +5803,7 @@ function up(e,pv,cancel){if(E.tap&&E.tap.id===e.pointerId){const T=E.tap;E.tap=n
   else if(P0.st&&!cancel){pushUndo(pv.id);const raw=P0.raw||P0.st.p.slice(),L=P0.st.t==='hl'?hlTidy(pv,pg,P0.st,P0):P0.st.t==='pen'?penTidy(pv,pg,P0.st,P0):[P0.st];
     if(P0.st.fit==='ellipse'){const rs=Object.assign({},P0.st,{p:raw});delete rs.fit;(pg.strokes=pg.strokes||[]).push(rs);pushUndo(pv.id);pg.strokes.pop()}/* the first undo gives back the circle as drawn */
     (pg.strokes=pg.strokes||[]).push(...L);clearLive(pv);if(E.sel)drawInk(pv);
-    else if(P0.st.t==='hl'){let u=null,w=0;for(const q of L){const r=strokeBoxC(q);w=Math.max(w,q.w);u=u?[Math.min(u[0],r[0]),Math.min(u[1],r[1]),Math.max(u[2],r[2]),Math.max(u[3],r[3])]:r.slice()}drawInkRegion(pv,u,w/2+2)}else if(pv.ink.width)for(const q of L)drawStroke(pv.ink.getContext('2d'),q,pv.s*pv.dpr);markDirty(pv.id)}
+    else if(P0.st.t==='hl'){let u=null,w=0;for(const q of L){const r=strokeBoxC(q);w=Math.max(w,q.w);u=u?[Math.min(u[0],r[0]),Math.min(u[1],r[1]),Math.max(u[2],r[2]),Math.max(u[3],r[3])]:r.slice()}drawInkRegion(pv,u,w/2+2)}else{const k=ensureInk(pv);if(k===true)for(const q of L)drawStroke(pv.ink.getContext('2d'),q,pv.s*pv.dpr)}markDirty(pv.id)}
   else if(P0.t==='eraser'){if(P0.erased)markDirty(pv.id);eraserCursor(pv,null)}
   else if(P0.poly){finishLasso(pv,P0.poly)}
   else if(P0.moving){if(P0.sprite){clearLive(pv);drawInk(pv)}markDirty(pv.id);showSelFloat(pv)}
@@ -5717,7 +5811,7 @@ function up(e,pv,cancel){if(E.tap&&E.tap.id===e.pointerId){const T=E.tap;E.tap=n
   else if(P0.laser){const T=LZ.trails[LZ.trails.length-1];laserUp();
     if(!cancel&&Math.hypot(P0.lx-P0.x0,P0.ly-P0.y0)*pv.s<6&&Date.now()-P0.t0<350&&peekAt(pv,P0.x0,P0.y0)&&T&&T.pts.length<=4)LZ.trails.pop()}/* a laser tap on tape peels or covers it */
   else if(P0.tape){clearLive(pv);const a=P0.tape;if(!cancel){if(Math.hypot(a[2]-a[0],a[3]-a[1])*pv.s<8)peekAt(pv,a[0],a[1]);else addTape(pv,a)}}
-  else if(P0.shape&&!cancel){const a=P0.shape.a;clearLive(pv);if(Math.hypot(a[2]-a[0],a[3]-a[1])>30){pushUndo(pv.id);(pg.strokes=pg.strokes||[]).push(P0.shape);markDirty(pv.id);if(pv.ink.width)drawShape(pv.ink.getContext('2d'),P0.shape,pv.s*pv.dpr)}}
+  else if(P0.shape&&!cancel){const a=P0.shape.a;clearLive(pv);if(Math.hypot(a[2]-a[0],a[3]-a[1])>30){pushUndo(pv.id);(pg.strokes=pg.strokes||[]).push(P0.shape);markDirty(pv.id);if(ensureInk(pv)===true)drawShape(pv.ink.getContext('2d'),P0.shape,pv.s*pv.dpr)}}
   else clearLive(pv)}
 
 /* ---------- Apple Pencil, fingers and gestures ---------- */
@@ -5895,7 +5989,7 @@ function splitStroke(st,x,y,r){const p=st.p,n=p.length/3,rr=r+(st.t==='hl'?st.w/
   const out=[];let run=[];const flush=()=>{if(run.length>=2||(run.length===1&&st.t!=='hl')){const c=Object.assign({},st,{p:[]});for(const q of run)c.p.push(Math.round(q[0]*10),Math.round(q[1]*10),q[2]);out.push(c)}run=[]};
   for(const q of pts){if(Math.hypot(q[0]-x,q[1]-y)<rr){cut=true;flush()}else run.push(q)}if(!cut)return null;/* nothing under the eraser: keep the stroke as it is */flush();return out}
 /* redraw just one area of the ink layer (erasing, highlighting) instead of the whole page */
-function drawInkRegion(pv,b,pad=0){const pg=E.pages.get(pv.id);if(!pg||!pv.ink.width)return;const s=pv.s*pv.dpr,m=pad+2;const x=Math.floor((b[0]-m)*s)-1,y=Math.floor((b[1]-m)*s)-1,w=Math.ceil((b[2]-b[0]+2*m)*s)+3,hh=Math.ceil((b[3]-b[1]+2*m)*s)+3;
+function drawInkRegion(pv,b,pad=0){const pg=E.pages.get(pv.id);if(!pg)return;const k=ensureInk(pv);if(!k||k==='fresh')return;const s=pv.s*pv.dpr,m=pad+2;const x=Math.floor((b[0]-m)*s)-1,y=Math.floor((b[1]-m)*s)-1,w=Math.ceil((b[2]-b[0]+2*m)*s)+3,hh=Math.ceil((b[3]-b[1]+2*m)*s)+3;
   const c=pv.ink.getContext('2d');c.save();c.setTransform(1,0,0,1,0,0);c.beginPath();c.rect(x,y,w,hh);c.clip();c.clearRect(x,y,w,hh);const L=b[0]-m,T=b[1]-m,R=b[2]+m,B=b[3]+m;
   drawItems(c,pg,s,{pass:'under',skip:isHlMark});pv.dark=darkPaper(pv);
   drawStrokes(c,(pg.strokes||[]).filter(st=>{const q=strokeBoxC(st),sw=(st.w||2)/2+1;return !(q[2]+sw<L||q[0]-sw>R||q[3]+sw<T||q[1]-sw>B)}),s,pv,[x,y,w,hh]);hlScratchFree();if(E.sel&&E.sel.pid===pv.id)drawSelBox(pv,c);c.restore()}
@@ -6064,7 +6158,7 @@ function openNotePop(pv,it,isNew){cmOpen(pv,it,{isNew,edit:!!isNew})}
    closes (tap outside, Esc, ×, next/previous), so nothing typed is lost. Comments on text highlights get their own small
    pin at the end of the highlight. Drag a pin to move it. */
 const CM_COLORS=['#FFD43B','#FF922B','#FF8787','#74C0FC','#8CE99A','#E599F7'];
-const CM={card:null,pid:null,id:null,isNew:null,ta:null,filter:'all',q:'',off:null};
+const CM={card:null,pid:null,id:null,isNew:null,ta:null,filter:'all',q:'',off:null};KB.cb=()=>{if(CM.card)cmPlace()};
 const cmText=it=>(it.type==='note'?it.text:it.note)||'';
 const cmKind=it=>it.type==='note'?'Comment':it.style==='ul'?'Underline':it.style==='st'?'Strikethrough':'Highlight';
 const cmXY=it=>{if(it.type==='note')return[it.x,it.y];const R=it.rects||[],q=R[R.length-1]||[0,0,0,0];return[q[0]+q[2],q[1]+q[3]/2]};
@@ -6107,7 +6201,7 @@ function cmBuild(edit){const card=CM.card,it=cmItem();if(!card)return;if(!it){cm
   if(it.type==='mark'&&it.text)card.append(h('div',{class:'cc-quote'},'“'+it.text.slice(0,400)+(it.text.length>400?'…':'')+'”'));
   const body=h('div',{class:'cc-body'});card.append(body);const t=cmText(it);
   if(edit){const ta=h('textarea',{'aria-label':'Comment',placeholder:it.type==='mark'?'Add a comment to this highlight…':'Write a comment…'});ta.value=t;CM.ta=ta;body.append(ta);try{ta.focus({preventScroll:true})}catch(_){}/* now, inside the tap: iPad only opens the keyboard from a user gesture */
-    const fit=()=>{ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight+2,innerHeight*.4)+'px'};ta.addEventListener('input',()=>{fit();cmPlace()});
+    const fit=()=>{ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight+2,KB.open?(visBottom()-visTop())*.32:innerHeight*.4)+'px'};ta.addEventListener('input',()=>{fit();cmPlace()});
     setTimeout(()=>{fit();if(document.activeElement!==ta)ta.focus({preventScroll:true});ta.setSelectionRange(ta.value.length,ta.value.length);cmPlace()},0)}
   else{const tx=h('div',{class:'cc-text'+(t.trim()?'':' ph')},t.trim()?t:(E.readOnly?'No comment.':'Tap to add a comment'));if(!E.readOnly){tx.title='Tap to edit';tx.addEventListener('click',()=>{cmBuild(true);cmPlace()})}body.append(tx)}
   if(E.readOnly)return;
@@ -6122,8 +6216,8 @@ function cmPlace(){const card=CM.card,it=cmItem(),pv=E.views.get(CM.pid);if(!car
   const sr=E.scroller.getBoundingClientRect();card.classList.toggle('off',sy<sr.top-30||sy>sr.bottom+30);
   const w=card.offsetWidth,hh=card.offsetHeight,right=E.panelEl&&E.panel?E.panelEl.getBoundingClientRect().left:innerWidth;
   let x=sx+pinW+8,y=top0-6;if(x+w>right-8)x=sx-w-10;
-  if(x<8){x=clamp(sx-w/2,8,right-w-8);y=top0+pinW+8;if(y+hh>innerHeight-8)y=top0-hh-10}
-  x=clamp(x+(CM.dx||0),8,innerWidth-w-8);y=clamp(y+(CM.dy||0),Math.max(8,sr.top+4),innerHeight-hh-8);card.style.left=x+'px';card.style.top=y+'px'}
+  const vb=visBottom(),vt=visTop();if(x<8){x=clamp(sx-w/2,8,right-w-8);y=top0+pinW+8;if(y+hh>vb-8)y=top0-hh-10}
+  x=clamp(x+(CM.dx||0),8,innerWidth-w-8);y=clamp(y+(CM.dy||0),Math.max(8,sr.top+4,vt+8),Math.max(vt+8,vb-hh-8));card.style.left=x+'px';card.style.top=y+'px'}
 /* drag the card by its top bar (mouse, finger or Pencil); it keeps that offset from its pin while open, so it still follows the page */
 function cmDragWire(head){head.addEventListener('pointerdown',e=>{if(e.button>0||e.target.closest('button')||!CM.card||CM.card.classList.contains('sheet'))return;e.preventDefault();
   const x0=e.clientX,y0=e.clientY,dx0=CM.dx||0,dy0=CM.dy||0;try{head.setPointerCapture(e.pointerId)}catch(_){}CM.card.classList.add('moving');
