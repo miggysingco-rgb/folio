@@ -987,11 +987,12 @@ body:has(.scrim) .fo-pill{opacity:0;pointer-events:none}
 .ed.nr-dark .pg:not(.nr-raw) .pg-skel{background:#1F1F1F}
 .ed.nr-dark .pg:not(.nr-raw) .pg-skel::before{background:linear-gradient(100deg,#1F1F1F 30%,#2A2A2A 50%,#1F1F1F 70%)}
 .ed.nr-dark .pg.near:not(.nr-raw) :is(canvas.bg,canvas.ink,.items .it-text:not(.nr-true) .tx,.items .it-pdftext:not(.nr-true),.items .it-sign:not(.nr-true),.items .it-stamp:not(.nr-true),.items .it-wm){filter:var(--nrf)}
-.ed.nr-dark .pg.near:not(.nr-raw) :is(.hl-layer,.selhl,.fx-layer,.sb-layer,canvas.live){filter:var(--nrf);mix-blend-mode:screen!important}
+.ed.nr-dark .pg.near:not(.nr-raw) :is(.hl-layer,.selhl,.fx-layer,.sb-layer){filter:var(--nrf);mix-blend-mode:screen!important}
+.ed.nr-dark .pg.near:not(.nr-raw):not(.nr-lt) canvas.live{filter:var(--nrf);mix-blend-mode:screen!important}
 .ed.nr-dark .pg:not(.nr-raw) .it-text.editing .tx{background:transparent}
 .ed.nr-dark .pg.nr-raw::after{content:"";position:absolute;inset:0;z-index:7;pointer-events:none;background:#0B0A12;opacity:.2}
 .ed.nr-dim .thumb canvas{filter:brightness(.74)}.ed.nr-dark .thumb canvas{filter:brightness(.62)}
-.cuts{position:absolute;inset:0;z-index:1;pointer-events:none}
+.cuts{position:absolute;inset:0;z-index:3;pointer-events:none}
 .cuts canvas{position:absolute;display:block;border-radius:2px}
 #b-night.on{color:var(--gold);background:transparent}
 
@@ -4532,7 +4533,7 @@ var FOUI = (function () {
   if (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator) {
     addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function (e) { console.warn('offline cache', e); }); });
     /* the saved copy opens instantly; when a newer Folio has been downloaded in the background, offer it */
-    window.FOLIO_BUILD = 'folio-shell 2026-12-23 themes covers 2';
+    window.FOLIO_BUILD = 'folio-shell 2026-12-23 themes covers 3';
     navigator.serviceWorker.addEventListener('message', function (e) {
       var d = e.data || {}; if (d.type !== 'folio-update' || (d.version && d.version === window.FOLIO_BUILD) || document.getElementById('fo-upd')) return;
       var b = document.createElement('button'); b.id = 'fo-upd'; b.type = 'button'; b.textContent = 'New version of Folio ready \u00b7 Tap to reload';
@@ -5660,10 +5661,10 @@ function nrSoon(pv){if(!pv||!pv.cutR||pv.nrRaf)return;pv.nrRaf=requestAnimationF
 async function nrPage(pv){nrClear(pv);const pg=E.pages.get(pv.id);if(!pg)return;const own=pg.kind!=='pdf'&&pg.kind!=='img'&&pg.paper==='dark';pv.el.classList.toggle('nr-ink',own);let raw=own;
   if(LOOK.nr==='dark'&&pv.rendered&&pv.bg.width){try{if(pg.kind==='img')raw=!nrPaperish(pv.bg,0,0,pv.bg.width,pv.bg.height)}catch(e){}}
   pv.el.classList.toggle('nr-raw',raw);if(LOOK.nr!=='dark'||pg.kind!=='pdf'||!pv.rendered||!pv.bg.width)return;
-  const bg=pv.bg,tok=pv.nrTok=(pv.nrTok||0)+1;let L;try{L=await nrPics(pg)}catch(e){return}if(tok!==pv.nrTok||pv.bg!==bg||!pv.rendered||LOOK.nr!=='dark'||!L.length)return;const k=bg.width/1000,box=h('div',{class:'cuts'}),R=[],H=1000*(pg.aspect||PAGE_ASPECT);
+  const bg=pv.bg,tok=pv.nrTok=(pv.nrTok||0)+1;let L;try{L=await nrPics(pg)}catch(e){return}if(tok!==pv.nrTok||pv.bg!==bg||!pv.rendered||LOOK.nr!=='dark'||!L.length)return;const k=bg.width/1000,box=h('div',{class:'cuts'}),R=[];
   for(const r of L){const x=Math.floor(r.x*k),y=Math.floor(r.y*k),w=Math.min(bg.width-x,Math.ceil(r.w*k)),hh=Math.min(bg.height-y,Math.ceil(r.h*k));if(w<4||hh<4)continue;try{if(nrPaperish(bg,x,y,w,hh))continue}catch(e){}
-    const c=h('canvas',{width:w,height:hh,style:{left:r.x/10+'%',top:r.y/H*100+'%',width:r.w/10+'%',height:r.h/H*100+'%'}});R.push({x,y,w,hh,c});box.append(c)}
-  nrClear(pv);if(R.length){pv.cuts=box;pv.cutR=R;nrInk(pv);pv.inner.append(box)}}
+    const c=h('canvas',{width:w,height:hh,style:{left:x/bg.width*100+'%',top:y/bg.height*100+'%',width:w/bg.width*100+'%',height:hh/bg.height*100+'%'}});R.push({x,y,w,hh,c});box.append(c)}
+  nrClear(pv);if(R.length){pv.cuts=box;pv.cutR=R;nrInk(pv);pv.inner.append(box);if(!pv.nrDown){pv.nrDown=1;/* a stroke that starts on a picture is drawn in its real color from the first dot */pv.el.addEventListener('pointerdown',e=>{pv.el.classList.toggle('nr-lt',!!pv.cutR&&pv.cutR.some(q=>{const b=q.c.getBoundingClientRect();return e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top&&e.clientY<=b.bottom}))},true)}}}
 function night(){if(!E.nid)return;applyRootClass();const b=$('#b-night');if(b)b.classList.toggle('on',LOOK.nr!=='off');for(const pv of E.views.values())nrPage(pv)}
 
 /* ---------- favorite pens: tap one to write with it; tap the one in use to move or remove it ---------- */
