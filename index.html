@@ -1224,6 +1224,66 @@ html.kb .split{height:100%}
 @container edpane (max-width:480px){.panel{width:100%}}
 @container edpane (max-width:640px){.ed .ed-title,.tn .ed-title{flex:1 1 0}.ed .ed-right,.tn .ed-right{width:auto;flex:none;overflow:visible;justify-content:flex-end}.ed #b-marks,.ed #b-find,.ed #b-comments,.ed #b-ai,.ed #b-input{display:none}.ed .quick{border-right:0;padding-right:0;margin-right:0}.save-st{font-size:11px}.ed .tools .tgroup{background:transparent;border-color:transparent;box-shadow:none}}
 @container edpane (max-width:640px){.ed-title .b-rec,#b-side{display:none}}
+/* ---------- Dec 26: easier to find your way (names under the tools, hints, titles, tidier menus) ---------- */
+/* the library's title: it was squeezed flat on a phone, so folders had no name on screen */
+.topbar .tb-title{flex:0 1 auto;min-width:0}
+.topbar .tb-title h1{flex:none;max-width:100%}
+@media (max-width:820px){.topbar .tb-title{flex:1 1 0}}
+.crumbs{gap:2px;row-gap:0;min-width:0}
+.crumbs a{padding:3px 6px 3px 0;border-radius:6px;font-weight:600;color:var(--accent)}
+.crumbs a:hover{color:var(--accent);text-decoration:underline}
+.crumbs a .i{width:13px;height:13px;transform:rotate(180deg);margin-right:2px;vertical-align:-2px}
+.crumbs span{color:var(--faint);padding-right:6px}
+@media (max-width:640px){.crumbs{flex-wrap:nowrap;overflow:hidden;font-size:12.5px}.crumbs a{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}.crumbs a:first-child{flex:none}.topbar .tb-title h1{font-size:19px;line-height:1.2}}
+.row .lbl{flex:1 1 auto}
+/* the last notes can be scrolled clear of the Backup button */
+.shelf{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+/* names under the tools */
+.tn-l{display:none}
+@media (max-width:1339px),(min-width:1560px),(any-pointer:coarse){
+  .named .tools .tgroup .ib,.named .tools .tgroup>.ib{width:auto;min-width:44px;height:46px;padding:5px 3px 4px;display:inline-flex;flex-direction:column;align-items:center;justify-content:space-between;gap:1px;border-radius:9px;flex:none}
+  .named .tgroup .tn-l{display:block;font:600 10.5px/1.15 var(--f-body,system-ui,sans-serif);letter-spacing:0;color:var(--muted);white-space:nowrap}
+  .named .tgroup .ib.on .tn-l{color:inherit}
+  .named .tgroup .ib .i{width:20px;height:20px;flex:none}
+  .named .tgroup>.sep{height:30px}
+}
+@media (max-width:640px){.named .tools .tgroup .ib,.named .tools .tgroup>.ib{min-width:50px;height:48px}}
+/* what the chosen tool does, for tools without options of their own */
+.t-hint{font-size:13px;line-height:1.3;color:var(--muted);padding:4px 8px;text-align:center;flex:0 1 auto!important;white-space:normal}
+@media (max-width:640px){.t-hint{text-align:left;font-size:12.5px;padding:3px 6px}.props:has(>.t-hint:only-child){min-height:38px}}
+@media (min-width:641px){.menu:not(.sheet){max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px)}}
+/* menus: quick buttons, a zoom row, rows that open more */
+.m-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:6px 6px 8px}
+.menu .m-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:64px;padding:8px 4px;border-radius:12px;background:var(--surface2);font-size:12.5px;font-weight:600;text-align:center;line-height:1.15}
+.menu .m-grid button.on{background:var(--accent-soft);color:var(--accent)}
+.menu .m-grid button .i{width:21px;height:21px}
+.m-zoom{display:flex;align-items:center;gap:6px;padding:2px 12px 6px;font-size:15px}
+.m-zoom span:first-child{flex:1}
+.menu .m-zoom button{width:48px;min-height:42px;padding:0;display:grid;place-items:center;border-radius:10px;background:var(--surface2);flex:none}
+.menu .m-zoom button.z{width:64px;font:600 13px var(--f-mono)}
+.menu .mgo{margin-left:auto;flex:none;opacity:.55}
+.menu .mgo .i{width:14px;height:14px}
+/* several notes picked: one bar across the bottom of a phone instead of a tall box over the notes */
+@media (max-width:640px){
+  .selbar{left:8px;right:8px;transform:none;bottom:calc(8px + env(safe-area-inset-bottom,0px));flex-wrap:wrap;gap:6px;padding:8px}
+  .selbar>span{flex:1 0 100%;margin:0!important;padding:0 4px;font-size:13px!important}
+  .selbar .btn.sm{flex:1 1 0;min-width:0;height:52px;padding:4px 2px;flex-direction:column;gap:3px;font-size:12px;justify-content:center}
+  body:has(.selbar) .fo-pill{display:none!important}
+}
+/* text notes: a button that says Edit, then Done */
+.tn .b-edit{flex:none;gap:6px}
+/* press and hold a button: its name */
+.tipb{position:fixed;z-index:1200;max-width:min(300px,calc(100vw - 16px));padding:8px 12px;border-radius:10px;background:var(--ink);color:var(--surface);font:600 13.5px/1.35 var(--f-body,system-ui,sans-serif);box-shadow:0 10px 30px -8px rgba(0,0,0,.5);pointer-events:none}
+@media (hover:none){.ib,.tools .btn,.szb,.cbtn{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}}
+/* How to use Folio */
+.gd-l{display:flex;flex-direction:column;gap:2px;max-height:min(58vh,520px);overflow:auto;margin:0 -6px}
+.gd-h{font:700 11.5px var(--f-body,system-ui,sans-serif);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:12px 8px 4px}
+.gd{display:flex;align-items:flex-start;gap:12px;padding:9px 8px;border-radius:10px}
+.gd>.i{width:22px;height:22px;flex:none;margin-top:1px;color:var(--accent)}
+.gd b{display:block;font-size:14.5px;font-weight:600}
+.gd p{margin:2px 0 0;font-size:13.5px;line-height:1.4;color:var(--muted)}
+.gd>div{flex:1;min-width:0}
+.gd .btn{flex:none;align-self:center}
 </style>
 <script>/* the theme picked in Folio, set before anything is drawn */(function(){try{var t=JSON.parse(localStorage.getItem("folio:theme")||"null");if(t==="light"||t==="dark"||t==="night")document.documentElement.setAttribute("data-fo-theme",t)}catch(e){}})()</script>
 <div id="app"></div>
@@ -4882,14 +4942,15 @@ var FOUI = (function () {
   var mounted = null, wantSave = false;
   function start() {
     if (mounted) return;
-    mounted = FOUI.mount({ label: 'Offline', title: 'Folio offline', dot: true, build: panel });
+    mounted = FOUI.mount({ label: 'Backup', title: 'Backup and offline', dot: true, build: panel });
     FO.panel = mounted;
     window.folioBackup = { open: function () { mounted.open(); }, now: function () { wantSave = true; mounted.open(); setTimeout(function () { wantSave = false; }, 1500); } };
     setTimeout(async function () {
       try {
         if (FO.storageError) { mounted.setDot('warn'); mounted.open(); return; }
         var n = await idb.count('docs');
-        if (!n) mounted.open();
+        /* Dec 26: an empty Folio starts on its own first screen, which offers the backup too */
+        if (!n) return;
         else if (navigator.onLine !== false) { await FO.calm(3500); var s = await FO.prepareApps(true, null, true); mounted.setDot(s.need && s.saved < s.need ? 'warn' : ''); }
       } catch (e) {}
     }, 1200);
@@ -4900,7 +4961,7 @@ var FOUI = (function () {
   if (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator) {
     addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function (e) { console.warn('offline cache', e); }); });
     /* the saved copy opens instantly; when a newer Folio has been downloaded in the background, offer it */
-    window.FOLIO_BUILD = 'folio-shell 2026-12-25 faster start';
+    window.FOLIO_BUILD = 'folio-shell 2026-12-26 easier';
     navigator.serviceWorker.addEventListener('message', function (e) {
       var d = e.data || {}; if (d.type !== 'folio-update' || (d.version && d.version === window.FOLIO_BUILD) || document.getElementById('fo-upd')) return;
       var b = document.createElement('button'); b.id = 'fo-upd'; b.type = 'button'; b.textContent = 'New version of Folio ready \u00b7 Tap to reload';
@@ -5060,7 +5121,10 @@ function closeMenu(){if(menuEl){const m=menuEl,sc=m._scrim;if(sc&&!calm()){m.sty
 function menuOutside(e){if(menuEl&&!menuEl.contains(e.target))closeMenu()}
 function openMenu(anchor,items,opt={}){closeMenu();const m=h('div',{class:'menu'+(opt.wide?' wide':''),role:'menu'});
   for(const it of items){if(!it)continue;if(it==='-'){m.append(h('hr'));continue}if(it.head){m.append(h('div',{class:'mh'},it.head));continue}
-    const b=h('button',{class:it.danger?'danger':'',role:'menuitem',onclick:e=>{e.stopPropagation();closeMenu();it.fn&&it.fn()}},it.icon?ico(it.icon):null,it.dot?h('span',{class:'dot',style:{'--c':it.dot}}):null,h('span',{class:'ml'},it.label,it.sub?h('small',null,it.sub):null),it.check?ico('check'):null);m.append(b)}
+    if(it.grid){m.append(h('div',{class:'m-grid'},...it.grid.filter(Boolean).map(g=>h('button',{class:g.on?'on':'',role:'menuitem',onclick:e=>{e.stopPropagation();closeMenu();g.fn()}},ico(g.icon),h('span',null,g.label)))));continue}
+    if(it.zoom){const Z=it.zoom,v=h('button',{class:'z',type:'button','aria-label':'Back to 100%',onclick:e=>{e.stopPropagation();go(1)}}),go=z=>{Z.set(clamp(z,.4,3));say()},say=()=>{v.textContent=Math.round(Z.get()*100)+'%'};say();
+      m.append(h('div',{class:'m-zoom'},h('span',null,'Zoom'),h('button',{type:'button','aria-label':'Zoom out',onclick:e=>{e.stopPropagation();go(Z.get()/1.25)}},ico('zout')),v,h('button',{type:'button','aria-label':'Zoom in',onclick:e=>{e.stopPropagation();go(Z.get()*1.25)}},ico('zin'))));continue}
+    const b=h('button',{class:it.danger?'danger':'',role:'menuitem',onclick:e=>{e.stopPropagation();closeMenu();it.fn&&it.fn()}},it.icon?ico(it.icon):null,it.dot?h('span',{class:'dot',style:{'--c':it.dot}}):null,h('span',{class:'ml'},it.label,it.sub?h('small',null,it.sub):null),it.check?ico('check'):null,it.next?h('span',{class:'mgo','aria-hidden':'true'},ico('caret')):null);m.append(b)}
   if(matchMedia('(max-width:640px)').matches&&!opt.pin){menuSheet(m);return m}
   document.body.append(m);const r=anchor.getBoundingClientRect?anchor.getBoundingClientRect():{left:anchor.x,top:anchor.y,right:anchor.x,bottom:anchor.y};
   const mw=m.offsetWidth,mh=m.offsetHeight;let x=opt.alignRight?r.right-mw:r.left,y=r.bottom+4;if(x+mw>innerWidth-8)x=innerWidth-mw-8;if(x<8)x=8;if(y+mh>innerHeight-8)y=Math.max(8,r.top-mh-4);
@@ -5262,8 +5326,8 @@ function lookDialog(){
   const note=h('p',{class:'look-n'});const paintN=()=>{note.textContent=NR.find(x=>x[0]===LOOK.nr)[2]+(LOOK.nr==='off'?'.':'. Your files and exports never change.')};paintN();
   const seg=h('div',{class:'seg',role:'group','aria-label':'Night reading'});for(const [k,l] of NR){const b=h('button',{class:'btn'+(LOOK.nr===k?' on':''),type:'button','aria-pressed':LOOK.nr===k?'true':'false',onclick:()=>{setNight(k);$$('.btn',seg).forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',String(x===b))});paintN()}},l);seg.append(b)}
   const sw=(l,k,p)=>h('label',{class:'sws'},l,h('input',{type:'checkbox',role:'switch',checked:LOOK[k]||null,onchange:e=>{LOOK[k]=e.target.checked;setPref(p,LOOK[k]);if(S.route.name==='lib')renderLibrary()}}));
-  return dialog({title:'Look',body:h('div',{style:{display:'flex',flexDirection:'column',gap:'14px'}},tiles,h('div',{class:'look-h'},'Night reading for pages'),seg,note,
-    h('div',null,sw('Continue studying on All notes','cont','showcont'),sw('Folder tiles on All notes','tiles','showtiles'),WK.can?h('label',{class:'sws'},'Keep the screen on while a note is open',h('input',{type:'checkbox',role:'switch',checked:WK.on||null,onchange:e=>{WK.on=e.target.checked;setPref('awake',WK.on);wake()}})):null)),actions:[{label:'Done',primary:true}]})}
+  return dialog({title:'Look and themes',body:h('div',{style:{display:'flex',flexDirection:'column',gap:'14px'}},tiles,h('div',{class:'look-h'},'Night reading for pages'),seg,note,
+    h('div',null,sw('Continue studying on All notes','cont','showcont'),sw('Folder tiles on All notes','tiles','showtiles'),h('label',{class:'sws'},'Names under the tools',h('input',{type:'checkbox',role:'switch',checked:NAMES.on||null,onchange:e=>{NAMES.on=e.target.checked;setPref('toolnames',NAMES.on);applyNames()}})),WK.can?h('label',{class:'sws'},'Keep the screen on while a note is open',h('input',{type:'checkbox',role:'switch',checked:WK.on||null,onchange:e=>{WK.on=e.target.checked;setPref('awake',WK.on);wake()}})):null)),actions:[{label:'Done',primary:true}]})}
 
 /* ---------- reading positions and favorite pens ----------
    Kept per person (data/users/<you>/folio-state), so a shared notebook doesn't move your place, and on this device, so it works at once.
@@ -5533,6 +5597,57 @@ async function bigExport(note,pages){const ids=new Set(pages.filter(p=>p.kind===
     actions:[{label:'Cancel'},...(one?[{label:'Save original ('+BIG.size(one.size)+')',fn:()=>'orig'}]:[]),{label:'Export pages',primary:true,fn:()=>{const x=Math.round(+a.value),y=Math.round(+b.value);if(!(x>=1&&y>=x&&y<=N)){msg.textContent='Pick pages from 1 to '+N+'.';return false}if(y-x+1>EXP_MAX){msg.textContent='That is '+(y-x+1)+' pages. Pick '+EXP_MAX+' or fewer.';return false}return{x,y}}}]});
   if(!r)return null;if(r==='orig'){const id=[...big.keys()][0],f=await BIG.file(id);if(!f){toast('This PDF isn’t on this device.','err');return null}await saveFile(safeName(one.name?one.name.replace(/\.pdf$/i,''):note.title)+'.pdf',f);return null}
   return{pages:pages.slice(r.x-1,r.y),flat:new Set(big.keys()),part:r}}
+/* ================= Dec 26: names, hints and a guide ================= */
+IC.help='<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2.9-1.2 1.8"/><path d="M12 16.8h.01"/>';
+IC.touch='<path d="M9 11.5V5.7a1.6 1.6 0 0 1 3.2 0V11"/><path d="M12.200 10.500a1.500 1.500 0 0 1 3 .2v.8a1.500 1.500 0 0 1 3 .3V15a6 6 0 0 1-6 6h-.6a6 6 0 0 1-4.700-2.300l-2.700-3.500a1.500 1.500 0 0 1 2.300-1.900L9 14.800"/><path d="M6.200 8.300a4.700 4.700 0 1 1 8.800-1.500"/>';
+const NAMES={on:pref('toolnames',true)!==false};
+const applyNames=()=>document.documentElement.classList.toggle('named',NAMES.on);applyNames();
+/* the short name under each tool, and what to do with it when it has no options to show */
+const TOOL_N={hand:'Hand',select:'Select',pen:'Pen',hl:'Highlight',tape:'Tape',laser:'Laser',eraser:'Eraser',lasso:'Lasso',shape:'Shapes',text:'Text',note:'Comment',sign:'Sign',stamp:'Stamp',edit:'Edit PDF'};
+const TOOL_H={hand:'Drag to move the page. Pinch with two fingers to zoom.',select:'Drag across words to highlight, underline, copy or ask about them. Tap a picture or text box to move it.',lasso:'Circle your writing to move, recolor, copy or delete it.',note:'Tap the page where your comment belongs.',sign:'Then tap the page to place it.',stamp:'Then tap the page to place it.'};
+/* press and hold a button on a touch screen: its name shows, and letting go does nothing */
+(function(){let t=0,el=null,tip=null,x=0,y=0,held=false;const off=()=>{clearTimeout(t);if(tip){const q=tip;tip=null;setTimeout(()=>q.remove(),900)}};
+  document.addEventListener('touchstart',e=>{off();held=false;const b=e.touches.length===1&&e.target.closest&&e.target.closest('.ib,.tools .btn,.quick button,.zoomv');if(!b||b.closest('.pg,.fvb'))return;const s=(b.title||b.getAttribute('aria-label')||'').replace(/\s*\((?:[A-Z]|Ctrl[^)]*)\)$/,'').replace(/ \(or hold Space\)/,'');if(!s)return;el=b;x=e.touches[0].clientX;y=e.touches[0].clientY;
+    t=setTimeout(()=>{if(!b.isConnected)return;held=true;for(const o of document.querySelectorAll('.tipb'))o.remove();tip=h('div',{class:'tipb',role:'tooltip'},s);document.body.append(tip);const r=b.getBoundingClientRect(),w=tip.offsetWidth,H=tip.offsetHeight;tip.style.left=clamp(r.left+r.width/2-w/2,8,innerWidth-w-8)+'px';tip.style.top=(r.bottom+8+H>innerHeight?r.top-H-8:r.bottom+8)+'px'},480)},{passive:true});
+  document.addEventListener('touchmove',e=>{const q=e.touches[0];if(q&&Math.hypot(q.clientX-x,q.clientY-y)>10)off()},{passive:true});
+  document.addEventListener('touchend',off,{passive:true});document.addEventListener('touchcancel',off,{passive:true});
+  document.addEventListener('click',e=>{if(held){held=false;if(el&&el.contains(e.target)){e.preventDefault();e.stopPropagation()}}},true);
+  document.addEventListener('contextmenu',e=>{if(held)e.preventDefault()},true)})();
+/* How to use Folio: what it can do, in the words you would look for. "Try it" shows where it works right now. */
+function guideDialog(){const ed=S.route.name==='editor'?Ed:null,lib=S.route.name==='lib',can=S.canWrite&&!S.offline;
+  const T=t=>ed&&ed.pick?()=>ed.pick(t):null,M=k=>ed&&ed.run?()=>ed.run(k):null;
+  const L=[['Add and find notes',
+    ['upload','Add a PDF or a picture','Tap New, then Import PDF or image. Open a folder first and it goes in there.',lib&&can?()=>importFiles():null],
+    ['folder','Put notes in folders','Tap ⋯ on a note, then Move to folder. Tap Select to move several at once.'],
+    ['search','Find a word in any note or PDF','Type it in the search box on All notes. Tap a result to land on that page.',lib?()=>{const i=$('#lib-search');if(i)i.focus()}:null],
+    ['clock','Go back to a note you had open','Continue studying on All notes, or Recent notes inside a note.'],
+    ['restore','Get back something you deleted','Undo right after, or Recently deleted in the sidebar for 30 days.',lib?()=>setView({kind:'trash'}):null]],
+   ['Write and mark',
+    ['pen','Write with a finger or an Apple Pencil','Pick Pen. Pencil and touch settings chooses whether fingers write or scroll.',T('pen')],
+    ['star','Keep your favorite pens','Set a color and size, then tap Save this pen. One tap brings it back.',T('pen')],
+    ['hl','Highlight words','Pick Highlight and draw over a line. It straightens itself on a PDF.',T('hl')],
+    ['lasso','Move or recolor what you wrote','Pick Lasso and circle it.',T('lasso')],
+    ['undo','Undo','The arrow at the top, or tap the page with two fingers.'],
+    ['zin','Zoom in and out','Pinch with two fingers. You can write while zoomed.'],
+    ['editpdf','Change text in a PDF','Pick Edit PDF and tap the line you want to change.',T('edit')]],
+   ['Study',
+    ['tape','Cover answers and quiz yourself','Pick Tape and drag over the answers. Tap a tape to peek, or tap Quiz to go through them all.',T('tape')],
+    ['refresh','Go over what you missed','Tapes you miss come back after 1, 3, 7 and 14 days, under Review today on All notes.'],
+    ['side','See two notes side by side','Tap ⋯ in a note, then Side by side. It needs an iPad or a computer.',SP.can()?M('side'):null],
+    ['link','Jump between notes','Tap ⋯ in a note, then Add a link to another note.',M('link')],
+    ['bookmark','Jump to a topic in a long PDF','Bookmarks lists its headings. Tap the page number to go to any page.',M('marks')],
+    ['play','Use a study app or quiz','Tap New, then Study app, and choose its .html file. Your progress is kept.',lib&&can?()=>appDialog():null],
+    ['moon','Read at night','Night reading dims or darkens the pages. Your files stay the same.',M('night')]],
+   ['Keep and share',
+    ['download','Save a note as a PDF','Tap ⋯ in a note, then Export.',M('export')],
+    ['download','Back up everything','One file with every note, page and study app. It is in the sidebar.',lib&&!S.offline?()=>backupNow():null],
+    ['palette','Change the colors, or hide the tool names','Look and themes in the sidebar.',()=>lookDialog()]]];
+  const q=h('input',{class:'input',type:'search',placeholder:'What do you want to do?','aria-label':'Search the guide'}),list=h('div',{class:'gd-l'});let shut=()=>{};
+  const paint=()=>{const w=q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);list.innerHTML='';for(const [hd,...rows] of L){const R=rows.filter(r=>w.every(x=>(hd+' '+r[1]+' '+r[2]).toLowerCase().includes(x)));if(!R.length)continue;list.append(h('div',{class:'gd-h'},hd));
+      for(const [ic,t,s,fn] of R)list.append(h('div',{class:'gd'},ico(ic),h('div',null,h('b',null,t),h('p',null,s)),fn?h('button',{class:'btn sm',type:'button','aria-label':'Try it: '+t,onclick:()=>{shut();fn()}},'Try it'):null))}
+    if(!list.childElementCount)list.append(h('p',{style:{margin:'14px 8px',color:'var(--muted)'}},'Nothing with those words. Try a shorter one, like tape, folder or export.'))};q.oninput=paint;paint();
+  return dialog({title:'How to use Folio',wide:true,nofocus:true,body:h('div',{style:{display:'flex',flexDirection:'column',gap:'10px'}},q,h('p',{style:{margin:0,fontSize:'13.5px',color:'var(--muted)'}},matchMedia('(hover:hover)').matches?'Not sure what a button does? Rest the pointer on it to see its name.':'Not sure what a button does? Press and hold it to see its name.'),list),mount:c=>{shut=()=>c(null)}})}
+
 /* ================= library ================= */
 const thumbCache=new Map(),thumbWide=new Map();
 /* shelf thumbnails are kept in this browser so the library opens instantly next time */
@@ -5612,8 +5727,8 @@ function renderSide(){
   if(!S.subjects.size)sc.append(h('div',{style:{fontSize:'13px',color:'var(--faint)',padding:'4px 10px'}},'Tag notes by course or topic'));
   sc.append(h('div',{class:'side-h'}),sideRow({icon:'trash',label:'Recently deleted',n:[...S.notes.values()].filter(n=>n.trashed).length||null,on:v.kind==='trash',onclick:()=>setView({kind:'trash'})}),
     S.offline?null:sideRow({icon:'download',label:'Back up everything',onclick:()=>{const sd=$('#side');if(sd)sd.classList.remove('open');backupNow()}}),
-    sideRow({icon:'palette',label:'Look and themes',onclick:()=>{const sd=$('#side');if(sd)sd.classList.remove('open');lookDialog()}}));
-  side.append(sc,h('div',{class:'side-foot'},h('b',null,'Offline copy. '),'Everything here is kept on this device. New material from Claude comes in through a backup: tap ',h('b',null,'Offline'),' at the bottom right.'));
+    sideRow({icon:'palette',label:'Look and themes',onclick:()=>{const sd=$('#side');if(sd)sd.classList.remove('open');lookDialog()}}),sideRow({icon:'help',label:'How to use Folio',onclick:()=>{const sd=$('#side');if(sd)sd.classList.remove('open');guideDialog()}}));
+  side.append(sc);/* on a phone the note at the bottom scrolls with the list, so it hides nothing */(innerWidth<=640?sc:side).append(h('div',{class:'side-foot'},h('b',null,'Offline copy. '),'Everything here is kept on this device. New material from Claude comes in through a backup: tap ',h('b',null,'Backup'),' at the bottom right.'));
   return side}
 /* Dec 22: one tap saves a backup of everything (notes, pages, handwriting, PDFs, study apps and their progress) */
 function backupNow(){if(window.folioBackup&&window.folioBackup.now)window.folioBackup.now();else toast('Backup is still starting. Try again in a moment.')}
@@ -5642,13 +5757,14 @@ async function loadSearchIndex(){if(S.searchIdx||!S.db)return;S.searchIdx=new Ma
 function searchRedraw(){const a=document.activeElement,typing=a&&a.id==='lib-search',v=typing?a.value:null,pos=typing?a.selectionStart:0;renderLibrary();if(!typing)return;const ni=$('#lib-search');if(ni){ni.value=v;ni.focus({preventScroll:true});try{ni.setSelectionRange(pos,pos)}catch(e){}}}
 function renderMain(){
   const main=h('main',{class:'main'});const v=S.view;const list=viewNotes();
-  const crumbs=v.kind==='folder'?h('div',{class:'crumbs'},...folderPath(v.id).slice(0,-1).flatMap(f=>[h('a',{onclick:()=>setView({kind:'folder',id:f.id})},f.name),h('span',null,'/')])):null;
+  const crumb=(t,view)=>h('a',{role:'button',tabindex:'0',onclick:()=>setView(view),onkeydown:e=>{if(e.key==='Enter')setView(view)}},view.kind==='all'?ico('caret'):null,t),up=v.kind==='folder'?folderPath(v.id).slice(0,-1):[];
+  const crumbs=v.kind==='all'?null:h('nav',{class:'crumbs','aria-label':'Where you are'},crumb('All notes',{kind:'all'}),...up.flatMap(f=>[h('span',null,'/'),crumb(f.name,{kind:'folder',id:f.id})]));
   const sInp=h('input',{class:'input',id:'lib-search',type:'search',placeholder:'Search titles, notes and PDF text',value:S.q,'aria-label':'Search notes',
     oninput:debounce(e=>{S.q=e.target.value;loadSearchIndex();searchRedraw()},220)});
   const canNew=S.canWrite&&!S.offline&&v.kind!=='trash';
   const newBtn=h('button',{class:'btn primary',onclick:e=>newMenu(e.currentTarget)},ico('plus'),'New');
   const top=h('div',{class:'topbar'},h('button',{class:'ib fab-side','aria-label':'Open sidebar',onclick:()=>$('#side').classList.add('open')},ico('menu')),
-    h('div',{style:{minWidth:0,display:'flex',flexDirection:'column',gap:'2px'}},crumbs,h('h1',null,viewTitle())),
+    h('div',{class:'tb-title',style:{minWidth:0,display:'flex',flexDirection:'column',gap:'2px'}},crumbs,h('h1',null,viewTitle())),
     h('label',{class:'search'},ico('search'),sInp),
     h('button',{class:'btn',onclick:()=>{S.selMode=!S.selMode;S.sel.clear();renderLibrary()},'aria-pressed':S.selMode?'true':'false'},S.selMode?'Done':'Select'),
     canNew?newBtn:null);
@@ -5673,7 +5789,7 @@ function renderMain(){
   if(v.kind==='folder'&&S.loaded&&!sQuery()){const subs=childFolders(v.id);if(subs.length)shelf.prepend(h('section',{'aria-label':'Folders'},secHead('Folders'),folderStrip(subs)))}
   if(v.kind==='trash'&&S.loaded&&list.length)shelf.prepend(h('div',{class:'banner',style:{margin:'0 0 14px'}},ico('info'),'Notes here are deleted for good 30 days after you delete them. Restore a note to keep it.'));
   main.append(shelf);
-  if(S.selMode){const ids=[...S.sel];const bar=h('div',{class:'selbar'},h('span',{style:{fontWeight:600,fontSize:'14px',marginRight:'6px'}},ids.length+' selected'));
+  if(S.selMode){const ids=[...S.sel];const bar=h('div',{class:'selbar'},h('span',{style:{fontWeight:600,fontSize:'14px',marginRight:'6px'}},ids.length?ids.length+' selected':'Tap the notes you want'));
     if(v.kind==='trash'){bar.append(h('button',{class:'btn sm',disabled:!ids.length,onclick:()=>restoreNotes(ids)},ico('restore'),'Restore'),h('button',{class:'btn sm',disabled:!ids.length,onclick:()=>purgeNotes(ids)},ico('trash'),'Delete forever'))}
     else{bar.append(h('button',{class:'btn sm primary',disabled:ids.length<2,onclick:()=>combineDialog(ids)},ico('combine'),'Combine'),
       h('button',{class:'btn sm',disabled:!ids.length,onclick:e=>moveMenu(e.currentTarget,ids)},ico('folder'),'Move'),
@@ -5683,12 +5799,12 @@ function renderMain(){
   return main}
 function trashLeftText(n){const d=trashDaysLeft(n);return d<=1?'Deleted for good within a day':'Deleted for good in '+d+' days'}
 function emptyState(v){const e=h('div',{class:'empty'});
-  if(S.q){e.append(h('div',{class:'art'},ico('search')),h('h3',null,'No matches'),h('p',null,'Nothing matches “'+S.q+'”.'));return e}
-  const msg={trash:['Nothing deleted','Deleted notes wait here for 30 days so you can restore them.'],starred:['No starred notes','Tap the star on a note to keep it handy.'],claude:['Nothing from Claude yet','Ask Claude in any chat to add a note or PDF to Folio.'],apps:['No study apps yet','Add an HTML app you made with Claude, or ask Claude in any chat to add one to Folio.']}[v.kind]||['This shelf is empty','Create a notebook, write a note, or import a PDF to get started.'];
+  if(S.q){e.append(h('div',{class:'art'},ico('search')),h('h3',null,'No matches'),h('p',null,'Nothing matches “'+S.q+'”'+(v.kind==='all'?'. Try fewer words.':' in '+viewTitle()+'.')),v.kind==='all'?null:h('button',{class:'btn',onclick:()=>setView({kind:'all'})},'Search all notes'));return e}
+  const msg={trash:['Nothing deleted','Deleted notes wait here for 30 days so you can restore them.'],starred:['No starred notes','Tap the star on a note to keep it handy.'],claude:['Nothing from Claude yet','Ask Claude in any chat to add a note or PDF to Folio.'],apps:['No study apps yet','Add a quiz or game you made with Claude (an .html file), or ask Claude in any chat to add one to Folio.'],folder:['Nothing in '+viewTitle()+' yet','What you add here goes in this folder. To move a note in, open All notes, tap ⋯ on it, then Move to folder.'],subject:['Nothing tagged '+viewTitle()+' yet','What you add here gets this subject. To tag a note you have, tap ⋯ on it, then Set subject.'],unfiled:['Every note is in a folder','New notes without a folder show here.']}[v.kind]||['Your notes will be here','Start a notebook, type a note, or bring in a PDF of your slides.'];
   e.append(h('div',{class:'art'},ico(v.kind==='trash'?'trash':v.kind==='claude'?'spark':v.kind==='apps'?'play':'book')),h('h3',null,msg[0]),h('p',{style:{maxWidth:'40ch',margin:0}},msg[1]));
-  if(v.kind==='apps'&&S.canWrite&&!S.offline)e.append(h('button',{class:'btn primary',style:{marginTop:'6px'},onclick:()=>appDialog()},ico('play'),'Add HTML app'));
+  if(v.kind==='apps'&&S.canWrite&&!S.offline)e.append(h('button',{class:'btn primary',style:{marginTop:'6px'},onclick:()=>appDialog()},ico('play'),'Add a study app'));
   else if(S.canWrite&&!S.offline&&!['trash','claude','starred'].includes(v.kind))e.append(h('div',{style:{display:'flex',gap:'8px',flexWrap:'wrap',justifyContent:'center',marginTop:'6px'}},
-    h('button',{class:'btn primary',onclick:()=>newNotebookDialog()},ico('book'),'New notebook'),h('button',{class:'btn',onclick:()=>newTextNote()},ico('doc'),'New note'),h('button',{class:'btn',onclick:()=>importFiles()},ico('upload'),'Import PDF')));
+    h('button',{class:'btn primary',onclick:()=>newNotebookDialog()},ico('book'),'New notebook'),h('button',{class:'btn',onclick:()=>newTextNote()},ico('doc'),'New note'),h('button',{class:'btn',onclick:()=>importFiles()},ico('upload'),'Import PDF'),v.kind==='all'&&!S.notes.size&&window.folioBackup?h('button',{class:'btn',onclick:()=>folioBackup.open()},ico('restore'),'Restore a backup'):null));
   return e}
 /* what a note's cover shows; used by the shelf, Continue studying and search results */
 function coverInto(cover,n){
@@ -5793,7 +5909,7 @@ function subjectMenu(btn,s){openMenu(btn,[{icon:'text',label:'Rename',fn:async()
   '-',{icon:'trash',label:'Delete subject',danger:true,fn:async()=>{if(!await confirmBox('Delete "'+s.name+'"?','Notes keep their content; they just lose this subject tag.','Delete subject'))return;
     for(const x of S.notes.values())if(x.subjectId===s.id)await dbUpd(notePath(x.id),{subjectId:null}).catch(()=>{});await dbDel('subjects/'+s.id);if(S.view.kind==='subject'&&S.view.id===s.id)setView({kind:'all'})}}])}
 function swatches(list,cur,on){const w=h('div',{class:'swatches'});for(const c of list){const b=h('button',{class:'sw'+(c===cur?' on':''),style:{'--c':c},'aria-label':'Color '+c,type:'button',onclick:()=>{$$('.sw',w).forEach(x=>x.classList.remove('on'));b.classList.add('on');on(c)}});w.append(b)}return w}
-function newMenu(btn){openMenu(btn,[{icon:'book',label:'Notebook',fn:()=>newNotebookDialog()},{icon:'doc',label:'Text note',fn:()=>newTextNote()},{icon:'upload',label:'Import PDF or image…',fn:()=>importFiles()},{icon:'play',label:'HTML study app…',fn:()=>appDialog()},'-',{icon:'folder',label:'Folder',fn:()=>newFolder(S.view.kind==='folder'?S.view.id:null)},{icon:'tag',label:'Subject',fn:()=>newSubject()}],{alignRight:true})}
+function newMenu(btn){openMenu(btn,[{icon:'book',label:'Notebook',sub:'Blank pages to write on',fn:()=>newNotebookDialog()},{icon:'doc',label:'Text note',sub:'Typed, with headings and checklists',fn:()=>newTextNote()},{icon:'upload',label:'Import PDF or image…',sub:'Slides, handouts, photos',fn:()=>importFiles()},{icon:'play',label:'Study app…',sub:'A quiz or game from an .html file',fn:()=>appDialog()},'-',{icon:'folder',label:'Folder',fn:()=>newFolder(S.view.kind==='folder'?S.view.id:null)},{icon:'tag',label:'Subject',sub:'A colored tag, like Physiology',fn:()=>newSubject()}],{alignRight:true,wide:true})}
 const curFolder=()=>S.view.kind==='folder'?S.view.id:null, curSubject=()=>S.view.kind==='subject'?S.view.id:(S.subj||null);
 
 /* new notebook */
@@ -6336,7 +6452,7 @@ function favAdd(){const t=E.tool,p=P(),f={t,c:p.c,w:p.w};for(const k of ['tip','
 function favMenu(b,i){const L=US.pens(),mv=d=>{const l=L.slice(),x=l.splice(i,1)[0];l.splice(i+d,0,x);US.setPens(l);renderTools()};openMenu(b,[{head:'Favorite'},i>0?{icon:'back',label:'Move left',fn:()=>mv(-1)}:null,i<L.length-1?{icon:'caret',label:'Move right',fn:()=>mv(1)}:null,{icon:'trash',label:'Remove',danger:true,fn:()=>{const l=L.slice();l.splice(i,1);US.setPens(l);renderTools()}}])}
 
 /* ---------- open / close ---------- */
-function open(note,opt){if(E.nid)close();reset();E.note=note;E.posReady=false;E.wantTry=0;E.find0=opt&&opt.find||null;E.opt9=opt||null;E.nid=note.id;E.order=(note.pageIds||[]).slice();
+function open(note,opt){if(E.nid)close();reset();BM.edit=false;BM.one=null;E.note=note;E.posReady=false;E.wantTry=0;E.find0=opt&&opt.find||null;E.opt9=opt||null;E.nid=note.id;E.order=(note.pageIds||[]).slice();
   {const f=E.find0,N=E.order.length;E.want=!f?(opt&&opt.page?{p:opt.page.p,i:opt.page.i,f:0,v:.05}:opt&&opt.at||US.get(note.id)):f.pid&&E.order.includes(f.pid)?{p:f.pid,f:0,v:.12}:{p:E.order[clamp(Math.floor((f.frac||0)*N),0,Math.max(0,N-1))],f:0,v:.12}}
   const HO=SP.host(PN);HO.innerHTML='';E.root=h('div',{class:'ed t-'+E.tool});HO.append(E.root);buildTop();
   const body=h('div',{class:'ed-body'});E.thumbsEl=h('aside',{class:'thumbs','aria-label':'Pages'});E.thumbsEl.hidden=!E.showThumbs;
@@ -6347,7 +6463,7 @@ function open(note,opt){if(E.nid)close();reset();E.note=note;E.posReady=false;E.
   /* Dec 22: page pictures in the sidebar far from view are let go and drawn again when they come back */
   E.tfo=new IntersectionObserver(ents=>{for(const en of ents){const t=en.target;if(en.isIntersecting||!t.dataset.drawn||thumbBusyIds.has(t.dataset.id))continue;const tc=$('canvas',t);if(!tc)continue;
     const hh=Math.max(1,Math.round(120*tc.height/Math.max(1,tc.width)));tc.width=120;tc.height=hh;delete t.dataset.drawn}},{root:E.thumbsEl,rootMargin:'2400px 0px'});
-  E.scroller.addEventListener('scroll',onScroll,{passive:true});gestureSetup(E.scroller);handSetup(E.scroller);E.root.classList.toggle('fingerdraw',fingerDraws());
+  E.scroller.addEventListener('scroll',onScroll,{passive:true});E.glide=null;for(const ev of ['pointerdown','touchstart','wheel'])E.scroller.addEventListener(ev,()=>{E.glide=null},{passive:true,capture:true});gestureSetup(E.scroller);handSetup(E.scroller);E.root.classList.toggle('fingerdraw',fingerDraws());
   E.scroller.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();wheelZoom(e)}},{passive:false});
   document.addEventListener('keydown',onKey);document.addEventListener('keyup',onKeyUp);addEventListener('blur',spaceOff);document.addEventListener('selectionchange',onSelChange);addEventListener('resize',onResize);
   E.pagesEl.append(h('div',{class:'empty',style:{padding:'60px'}},h('div',{class:'av-load',style:{position:'static'}},h('span',{class:'spin'}),'Opening pages…')));
@@ -6356,7 +6472,7 @@ function open(note,opt){if(E.nid)close();reset();E.note=note;E.posReady=false;E.
   if(S.db&&E.order.length){const nid=E.nid,w=E.want,i=w?(E.order.includes(w.p)?E.order.indexOf(w.p):clamp((+w.i||1)-1,0,E.order.length-1)):0;S.db.doc(pagePath(nid,E.order[i])).get().then(d=>{const g=d.exists&&d.data();if(E.nid===nid&&g&&g.kind==='pdf'&&g.assetId)return loadPdf(g.assetId).then(x=>x.getPage(g.pdfPage))}).catch(()=>{})}
   if(S.db)E.unsub=S.db.collection('notes/'+E.nid+'/pages').limit(PAGES_MAX).onSnapshot(onPagesSnap,err=>toast(errText(err),'err'));}
 function close(){if(!E.nid)return;posSoon.cancel();try{posSave()}catch(e){}US.push();SB=null;try{commitEdit()}catch(e){}try{cmClose()}catch(e){}try{flush()}catch(e){}E.unsub&&E.unsub();E.io&&E.io.disconnect();E.tio&&E.tio.disconnect();E.tfo&&E.tfo.disconnect();document.removeEventListener('keydown',onKey);document.removeEventListener('keyup',onKeyUp);removeEventListener('blur',spaceOff);E.spaceHand=false;document.removeEventListener('selectionchange',onSelChange);removeEventListener('resize',onResize);
-  try{stopInertia()}catch(e){}TQ=null;hideFloat();closePop();hideFmtBar();laserReset();cmClose();bmFlush();E.nid=null;
+  try{stopInertia()}catch(e){}if(E.tipT){E.tipT.remove();E.tipT=null}TQ=null;hideFloat();closePop();hideFmtBar();laserReset();cmClose();bmFlush();E.nid=null;
   /* give back the memory of every drawn page right away (canvases are the biggest memory users on iPhone and iPad) */
   for(const pv of liveViews()){try{if(pv.task)pv.task.cancel()}catch(_){}for(const c of [pv.bg,pv.ink,pv.live]){c.width=0;c.height=0}nrClear(pv);pv.rendered=false;pv.visible=false}
   for(const c of bgCache.values()){c.width=0;c.height=0}bgCache.clear();RQ.clear();E.views=new Map();E.livePv=null;
@@ -6377,14 +6493,14 @@ function onPagesSnap(snap){const nid=E.nid,first=E.firstLoad;E.firstLoad=false;c
     if(changed.size){buildPages();for(const id of changed){const pv=E.views.get(id);if(pv&&pv.rendered){pv.rendered=false;if(pv.visible)renderPage(pv)}drawThumb(id)}}}).catch(e=>console.warn('pages',e))}
 
 /* ---------- top bar ---------- */
-function toolBtn(t,icon,label,key){return h('button',{class:'ib'+(E.tool===t?' on':''),'aria-label':label+(key?' ('+key.toUpperCase()+')':''),title:label+(key?' ('+key.toUpperCase()+')':''),'aria-pressed':E.tool===t?'true':'false',onclick:()=>setTool(t)},ico(icon))}
+function toolBtn(t,icon,label,key){return h('button',{class:'ib'+(E.tool===t?' on':''),'aria-label':label+(key?' ('+key.toUpperCase()+')':''),title:label+(key?' ('+key.toUpperCase()+')':''),'aria-pressed':E.tool===t?'true':'false',onclick:()=>setTool(t)},ico(icon),TOOL_N[t]?h('span',{class:'tn-l','aria-hidden':'true'},TOOL_N[t]):null)}
 function buildTop(){
   const top=h('div',{class:'ed-top doc-top'});
   const title=h('input',{id:'ed-title','aria-label':'Title',value:E.note.title||'',readonly:E.readOnly||null,onchange:e=>{const v=e.target.value.trim()||'Untitled';dbUpd(notePath(E.nid),{title:v,updatedAt:Date.now()}).catch(()=>{})},onkeydown:e=>{if(e.key==='Enter')e.target.blur()}});
   E.saveEl=h('span',{class:'save-st'},'');
   top.append(h('div',{class:'ed-title'},PN?h('button',{class:'ib','aria-label':'Close this side',title:'Close this side',onclick:()=>{flush();SP.end(true)}},ico('x')):h('button',{class:'ib','aria-label':'Back to library',onclick:()=>{forgetOpen();flush();goLibrary()}},ico('back')),h('button',{class:'ib b-rec','aria-label':'Recent notes',title:'Recent notes',onclick:e=>recentMenu(e.currentTarget,PN)},ico('clock')),title,E.saveEl));
   E.quickEl=h('div',{class:'quick'});E.toolsEl=h('div',{class:'tools',role:'toolbar','aria-label':'Tools'});top.append(E.toolsEl);renderTools();
-  E.zoomEl=h('span',{class:'zoomv',role:'button',title:'Back to 100%','aria-label':'Zoom level. Tap to go back to 100%',onclick:()=>setZoom(1)},Math.round(E.zoom*100)+'%');
+  E.zoomEl=h('span',{class:'zoomv',role:'button',title:'Zoom','aria-label':'Zoom level. Tap for zoom, or to go back to 100%',onclick:e=>E.zoom===1?zoomMenu(e.currentTarget):setZoom(1)},Math.round(E.zoom*100)+'%');
   top.append(h('div',{class:'ed-right'},E.quickEl,
     h('button',{class:'ib','aria-label':'Zoom out',onclick:()=>setZoom(E.zoom/1.2)},ico('zout')),E.zoomEl,h('button',{class:'ib','aria-label':'Zoom in',onclick:()=>setZoom(E.zoom*1.2)},ico('zin')),
     h('button',{class:'ib'+(E.showThumbs?' on':''),id:'b-thumbs','aria-label':'Page thumbnails',onclick:e=>{E.showThumbs=!E.showThumbs;setPref('thumbs',E.showThumbs);E.thumbsEl.hidden=!E.showThumbs;e.currentTarget.classList.toggle('on',E.showThumbs);if(E.showThumbs)buildThumbs();onResize()}},ico('pages')),
@@ -6411,21 +6527,22 @@ function renderTools(){const T=E.toolsEl;T.innerHTML='';const ro=E.readOnly;
   const G=h('div',{class:'tgroup'});G.append(toolBtn('hand','hand','Hand: drag to move the page (or hold Space)'),toolBtn('select','select','Select and highlight text','v'));
   if(!ro)G.append(toolBtn('pen','pen','Pen','p'),toolBtn('hl','hl','Highlighter','h'),toolBtn('tape','tape','Tape: cover words, then tap to peel it back','k'),toolBtn('laser','laser','Laser pointer: writing that fades away','r'),toolBtn('eraser','eraser','Eraser','e'),toolBtn('lasso','lasso','Lasso','l'),toolBtn('shape','shape','Shapes','s'),
     toolBtn('text','text','Add text','t'),toolBtn('note','note','Comment'),toolBtn('sign','sign','Signature'),toolBtn('stamp','stamp','Stamp'),
-    h('button',{class:'ib','aria-label':'Insert image',title:'Insert image',onclick:insertImage},ico('image')),h('span',{class:'sep',style:{margin:'0 2px'}}),toolBtn('edit','editpdf','Edit PDF text and images','x'));
+    h('button',{class:'ib','aria-label':'Insert image',title:'Insert image',onclick:insertImage},ico('image'),h('span',{class:'tn-l','aria-hidden':'true'},'Image')),h('span',{class:'sep',style:{margin:'0 2px'}}),toolBtn('edit','editpdf','Edit PDF text and images','x'));
   T.append(G,h('span',{class:'sep'}));
   const t=E.tool,p=P(),R=h('div',{class:'props'});T.append(R);{const on=G.querySelector('.ib.on');R.dataset.tip=on?on.title.replace(/\s*\([A-Z]\)$/,''):''}
-  {const F=favTools();if(F.length)R.append(...F)}
+  /* your saved pens come first; until there are any, the colors do and the offer to save one waits at the end */const F=favTools(),none=!US.pens().length;if(F.length&&!none)R.append(...F);
   if(t==='pen'||t==='shape'){for(const c of PEN_COLORS)R.append(colorBtn(c,p));R.append(customColor(p))}
   if(t==='hl'){for(const c of HL_COLORS)R.append(colorBtn(c,p))}
   if(t==='pen'||t==='shape')for(const w of PEN_SIZES)R.append(sizeBtn(w,p,w*2.2));
   if(t==='pen'){const tp=p.tip==='ball'?'ball':'press';
     R.append(h('div',{class:'seg'},...[['ball','Ballpen','Even line, like a ballpoint: the same width however hard you press'],['press','Pressure','Line gets thicker the harder you press (Apple Pencil)']].map(([k,l,tip])=>h('button',{class:'btn'+(tp===k?' on':''),'aria-pressed':tp===k?'true':'false',title:tip,onclick:()=>{p.tip=k;saveToolPrefs();renderTools()}},l))))}
   if(t==='pen'){const pm=p.m==='free'?'free':'auto',sn=p.snap!==false;
-    R.append(h('div',{class:'seg'},...[['auto','Auto','A long, nearly level line (an underline or a cross-out) straightens itself when you lift, and on a PDF snaps to exactly the words. A circle or oval you draw becomes a clean one (undo once to get yours back). Handwriting is never changed'],['free','Freehand','Lines and circles stay as you draw them (hold the Pencil still at the end to straighten a line or round off a circle)']].map(([k,l,tip])=>h('button',{class:'btn'+(pm===k?' on':''),'aria-pressed':pm===k?'true':'false',title:tip,onclick:()=>{p.m=k;saveToolPrefs();renderTools()}},l))));
+    R.append(h('div',{class:'seg'},...[['auto','Neat lines','A long, nearly level line (an underline or a cross-out) straightens itself when you lift, and on a PDF snaps to exactly the words. A circle or oval you draw becomes a clean one (undo once to get yours back). Handwriting is never changed'],['free','Freehand','Lines and circles stay as you draw them (hold the Pencil still at the end to straighten a line or round off a circle)']].map(([k,l,tip])=>h('button',{class:'btn'+(pm===k?' on':''),'aria-pressed':pm===k?'true':'false',title:tip,onclick:()=>{p.m=k;saveToolPrefs();renderTools()}},l))));
     if(pm==='auto')R.append(h('button',{class:'btn'+(sn?' on':''),'aria-pressed':sn?'true':'false',title:'On a PDF, a line under words becomes a clean underline of exactly those words; a line through them becomes a clean strikethrough',onclick:()=>{p.snap=!sn;saveToolPrefs();renderTools()}},'Snap to text'))}
   if(t==='hl'){for(const w of HL_SIZES)R.append(sizeBtn(w,p,w/2.2));const hk=hlMode(p),sn=p.snap!==false;
-    R.append(h('div',{class:'seg'},...[['auto','Auto','A roughly straight stroke straightens itself when you lift, and on a PDF it snaps cleanly to the words under it. Curves and circles stay as drawn'],['free','Freehand','Left exactly as you draw it (smoothed)'],['line','Straight','Always a straight line, snapped level to the line of text']].map(([k,l,tip])=>h('button',{class:'btn'+(hk===k?' on':''),'aria-pressed':hk===k?'true':'false',title:tip,onclick:()=>{p.m=k;saveToolPrefs();renderTools()}},l))));
+    R.append(h('div',{class:'seg'},...[['auto','Neat lines','A roughly straight stroke straightens itself when you lift, and on a PDF it snaps cleanly to the words under it. Curves and circles stay as drawn'],['free','Freehand','Left exactly as you draw it (smoothed)'],['line','Straight','Always a straight line, snapped level to the line of text']].map(([k,l,tip])=>h('button',{class:'btn'+(hk===k?' on':''),'aria-pressed':hk===k?'true':'false',title:tip,onclick:()=>{p.m=k;saveToolPrefs();renderTools()}},l))));
     if(hk!=='free')R.append(h('button',{class:'btn'+(sn?' on':''),'aria-pressed':sn?'true':'false',title:'On a PDF, a straight highlight snaps to exactly the words it covers, one clean band per line',onclick:()=>{p.snap=!sn;saveToolPrefs();renderTools()}},'Snap to text'))}
+  if(F.length&&none)R.append(...F.filter(x=>!x.classList.contains('fsep')));
   if(t==='eraser'){for(const w of ER_SIZES)R.append(sizeBtn(w,p,w/2.4));const em=p.k==='part'?'part':'stroke';
     R.append(h('div',{class:'seg'},...[['stroke','Whole stroke','Erase whole strokes'],['part','Precise','Erase only the part you rub over']].map(([k,l,tip])=>h('button',{class:'btn'+(em===k?' on':''),'aria-pressed':em===k?'true':'false',title:tip,onclick:()=>{p.k=k;saveToolPrefs();renderTools()}},l))))}
   if(t==='laser'){for(const c of LASER_COLORS)R.append(colorBtn(c,p));const lk=p.k==='dot'?'dot':'trail';
@@ -6435,7 +6552,7 @@ function renderTools(){const T=E.toolsEl;T.innerHTML='';const ro=E.readOnly;
     R.append(h('div',{class:'seg'},...[['line','Strip','Drag along a line of words'],['box','Box','Drag a box over an area']].map(([k,l,tip])=>h('button',{class:'btn'+(tk===k?' on':''),'aria-pressed':tk===k?'true':'false',title:tip,onclick:()=>{p.k=k;saveToolPrefs();renderTools()}},l))));
     if(tk==='line')for(const w of TAPE_SIZES)R.append(sizeBtn(w,p,w/2.8));
     R.append(h('select',{class:'input',style:{width:'auto',height:'30px',fontSize:'13px'},'aria-label':'Tape pattern',onchange:e=>{p.pat=e.target.value;saveToolPrefs()}},...Object.entries(TAPE_PATS).map(([k,v])=>h('option',{value:k,selected:(p.pat||'stripe')===k},v[0]))));
-    const due=RV.due(E.nid).length;R.append(h('span',{class:'sep'}),due?h('button',{class:'btn sm primary',title:'Go over the tapes you missed that are due today',onclick:()=>reviewTape()},'Review '+due):'',h('button',{class:'btn sm ghost',title:'Cover every tape, then peel them one at a time in random order',onclick:()=>tapeQuiz()},ico('spark'),'Quiz'),h('button',{class:'btn sm ghost',title:'Peel back every tape in this document',onclick:revealAllTape},ico('eye'),'Reveal all'),h('button',{class:'btn sm ghost',title:'Cover every tape again',onclick:coverAllTape},ico('eyeoff'),'Cover all'),h('span',{class:'tape-count',id:'tape-count'},tapeCountText()))}
+    const due=RV.due(E.nid).length;R.append(h('span',{class:'sep'}),due?h('button',{class:'btn sm primary',title:'Go over the tapes you missed that are due today',onclick:()=>reviewTape()},'Review '+due):'',h('button',{class:'btn sm ghost',title:'Cover every tape, then peel them one at a time in random order',onclick:()=>tapeQuiz()},ico('spark'),'Quiz'),h('button',{class:'btn sm ghost',title:'Peel back every tape in this document',onclick:revealAllTape},ico('eye'),'Reveal all'),h('button',{class:'btn sm ghost',title:'Cover every tape again',onclick:coverAllTape},ico('eyeoff'),'Cover all'),h('span',{class:'tape-count',id:'tape-count'},allTapes().length?tapeCountText():'Drag over words to cover them'))}
   if(t==='shape')for(const k of ['line','arrow','rect','ellipse'])R.append(h('button',{class:'ib'+(p.k===k?' on':''),'aria-label':k,title:k[0].toUpperCase()+k.slice(1),onclick:()=>{p.k=k;saveToolPrefs();renderTools()}},ico(k)));
   if(t==='text')textControls(R,E.tp.text,'bar');
   if(t==='edit'){const m=editSub();const sb=(k,icon,label)=>h('button',{class:'btn'+(m===k?' on':''),'aria-pressed':m===k?'true':'false',title:label,onclick:()=>setEditSub(k)},ico(icon),label);
@@ -6444,8 +6561,9 @@ function renderTools(){const T=E.toolsEl;T.innerHTML='';const ro=E.readOnly;
     if(m==='text')R.append(h('span',{class:'sep'})),textControls(R,E.tp.text,'bar')}
   if(t==='stamp'){T.append(h('select',{class:'input',id:'stamp-kind',style:{width:'auto',height:'30px',fontSize:'13px'},'aria-label':'Stamp',onchange:e=>{p.k=e.target.value;saveToolPrefs()}},...Object.keys(STAMPS).map(k=>h('option',{value:k,selected:p.k===k},k==='DATE'?'Date ('+today()+')':k[0]+k.slice(1).toLowerCase()))))}
   if(t==='sign')T.append(h('button',{class:'btn sm',onclick:signatureDialog},E.pendingSign?'Change signature':'Choose signature'));
+  if(TOOL_H[t]&&!R.childElementCount){const H=h('span',{class:'t-hint'},t==='sign'&&!E.pendingSign?'Choose or draw your signature first.':TOOL_H[t]);R.append(H)}
   if(!ro){const Q=E.quickEl||T;if(Q!==T)Q.innerHTML='';Q.append(h('button',{class:'ib',id:'b-undo','aria-label':'Undo',title:'Undo (Ctrl+Z)',disabled:!E.undo.length,onclick:undo},ico('undo')),h('button',{class:'ib',id:'b-redo','aria-label':'Redo',title:'Redo (Ctrl+Shift+Z)',disabled:!E.redo.length,onclick:redo},ico('redo')),
-    h('button',{class:'ib inmode'+(fingerDraws()?' fing':''),id:'b-input','aria-label':'Pencil and touch settings',title:fingerDraws()?'Fingers write · tap for Pencil and touch settings':'Apple Pencil only · tap for Pencil and touch settings',onclick:e=>inputMenu(e.currentTarget)},ico(fingerDraws()?'hand':'stylus')))}}
+    h('button',{class:'ib inmode'+(fingerDraws()?' fing':''),id:'b-input','aria-label':'Pencil and touch settings',title:fingerDraws()?'Fingers write · tap for Pencil and touch settings':'Apple Pencil only · tap for Pencil and touch settings',onclick:e=>inputMenu(e.currentTarget)},ico(fingerDraws()?'touch':'stylus')))}}
 function colorBtn(c,p){return h('button',{class:'cbtn'+(p.c===c?' on':''),style:{'--c':c},'aria-label':'Color '+c,onclick:()=>{p.c=c;saveToolPrefs();renderTools();recolorSelection(c)}})}
 function customColor(p){const i=h('input',{type:'color',value:/^#[0-9a-f]{6}$/i.test(p.c)?p.c:'#000000','aria-label':'Custom color',style:{width:'28px',height:'28px',border:0,padding:0,background:'none',flex:'none'},onchange:e=>{p.c=e.target.value;saveToolPrefs();renderTools();recolorSelection(p.c)}});return i}
 /* font, size, bold, italic, alignment and color for text boxes; mode 'bar' sets defaults in the toolbar, 'fmt' edits the box being typed in */
@@ -6463,40 +6581,44 @@ function textControls(R,cur,mode){const dark=mode==='fmt';
   for(const c of PEN_COLORS.concat(dark?['#FFFFFF']:[]))R.append(dark?h('button',{class:'ib','aria-label':'Color '+c,onpointerdown:keepFocus,onclick:()=>apply({c})},h('span',{class:'dot',style:{'--c':c,outline:cur.c===c?'2px solid #fff':'none',outlineOffset:'2px'}})):h('button',{class:'cbtn'+(cur.c===c?' on':''),style:{'--c':c},'aria-label':'Color '+c,onpointerdown:keepFocus,onclick:()=>apply({c})}));
   R.append(h('input',{type:'color',value:/^#[0-9a-f]{6}$/i.test(cur.c||'')?cur.c:'#000000','aria-label':'Custom color',style:{width:'26px',height:'26px',border:0,padding:0,background:'none',flex:'none'},onchange:e=>apply({c:e.target.value})}))}
 function sizeBtn(w,p,d){return h('button',{class:'szb'+(p.w===w?' on':''),'aria-label':'Size '+w,onclick:()=>{p.w=w;saveToolPrefs();renderTools()}},h('i',{style:{width:clamp(d,3,18)+'px',height:clamp(d,3,18)+'px'}}))}
-let selTip=false,editTip=false;
+let editTip=false;
 const editSub=()=>(E.tp.edit&&E.tp.edit.m)||'blocks';
 /* the tool that handles a press on the page (Edit PDF has its own sub-tools) */
 function effTool(){if(E.tool!=='edit')return E.tool;const m=editSub();return m==='text'?'text':m==='white'?'white':m==='redact'?'redact':'blocks'}
 const capOff=()=>E.tool==='select'||E.tool==='hand'||(E.tool==='edit'&&editSub()==='blocks');
 function applyRootClass(){if(!E.root)return;E.root.className='ed t-'+E.tool+(LOOK.nr==='off'?'':' nr-'+LOOK.nr)+(E.tool==='edit'?' m-'+editSub():'')+(fingerDraws()?' fingerdraw':'')+(E.spaceHand?' hand-tmp':'');for(const pv of liveViews())pv.cap.hidden=capOff()}
-function setTool(t){if(E.readOnly&&t!=='select'&&t!=='hand')return;commitEdit();if(t!=='laser'&&(LZ.trails.length||LZ.dot)){LZ.trails=[];LZ.dot=null;laserKick()}if(t==='select'&&!selTip&&E.order.some(id=>E.pages.get(id)?.kind==='pdf')){selTip=true;toast('Drag across PDF text to highlight, underline, comment or ask AI. Click items to move them.')}clearSel();deselectItem();E.tool=t;setPref('tool',t);applyRootClass();renderTools();
+function setTool(t){if(E.readOnly&&t!=='select'&&t!=='hand')return;if(E.tipT){E.tipT.remove();E.tipT=null}commitEdit();if(t!=='laser'&&(LZ.trails.length||LZ.dot)){LZ.trails=[];LZ.dot=null;laserKick()}clearSel();deselectItem();E.tool=t;setPref('tool',t);applyRootClass();renderTools();
   if(wantText())ensureTextLayers();hideFloat();refreshEditLayers();if(t==='sign'&&!E.pendingSign)signatureDialog();
   if(E.toolsEl&&E.toolsEl.scrollWidth>E.toolsEl.clientWidth+4){const pr=$('.props',E.toolsEl);if(pr&&pr.childElementCount)E.toolsEl.scrollTo({left:Math.max(0,pr.offsetLeft-E.toolsEl.clientWidth*.35),behavior:'smooth'})}
-  if(t==='edit'&&!editTip){editTip=true;const hasPdf=E.order.some(id=>E.pages.get(id)?.kind==='pdf');toast(hasPdf?'Tap any text or image on a PDF page to edit it, like Acrobat. Whiteout and Redact cover areas; Add text writes anywhere.':'Edit PDF changes text and images on PDF pages. On notebook pages you can use Add text, Image, Whiteout and Redact.',null,5200)}}
+  if(t==='edit'&&!editTip&&!pref('edittip',false)){editTip=true;setPref('edittip',true);const hasPdf=E.order.some(id=>E.pages.get(id)?.kind==='pdf');E.tipT=toast(hasPdf?'Tap a line of text or a picture on the page to change it. Whiteout and Redact cover things up.':'Edit PDF changes text and images on PDF pages. On notebook pages you can use Add text, Image, Whiteout and Redact.',null,5200)}}
 function setEditSub(m){commitEdit();hideFloat();E.tp.edit={m};saveToolPrefs();if(E.tool!=='edit'){setTool('edit');return}applyRootClass();renderTools();refreshEditLayers()}
 function setSave(t){if(E.saveEl)E.saveEl.textContent=t}
-function moreMenu(btn){const n=E.note;const ph=paneW()<=640,due=RV.due(E.nid).length;openMenu(btn,[
-  ...(ph?[{icon:'bookmark',label:'Bookmarks',check:E.panel==='marks',fn:()=>togglePanel('marks')},{icon:'search',label:'Find in document',check:E.panel==='find',fn:()=>togglePanel('find')},
-    {icon:'note',label:'Comments',check:E.panel==='comments',fn:()=>togglePanel('comments')},{icon:'spark',label:S.sample?'Ask AI':'Ask Claude',check:E.panel==='ai',fn:()=>togglePanel('ai')},
-    E.readOnly?null:{icon:fingerDraws()?'hand':'stylus',label:'Pencil and touch settings',fn:()=>inputMenu(btn)},{icon:'moon',label:'Night reading',sub:LOOK.nr==='off'?null:NR.find(x=>x[0]===LOOK.nr)[1]+' is on',fn:()=>nightMenu(btn)},'-']:[]),
+function zoomMenu(btn){openMenu(btn,[{head:'Zoom'},{icon:'zin',label:'Zoom in',fn:()=>setZoom(1.25)},{icon:'zin',label:'Twice as big',fn:()=>setZoom(2)},{icon:'zout',label:'Zoom out',sub:COARSE?'Or pinch with two fingers, any time':'Or hold Ctrl and scroll',fn:()=>setZoom(.8)}],{alignRight:true})}
+function moreMenu(btn){const n=E.note;const sub=(icon,label,s,L)=>({icon,label,sub:s,next:true,fn:()=>openMenu(btn,[{icon:'back',label:'Back',fn:()=>moreMenu(btn)},'-',...L.filter(Boolean)],{alignRight:true,wide:true})});const ph=paneW()<=640,due=RV.due(E.nid).length;openMenu(btn,[
+  ...(ph?[{grid:[{icon:'bookmark',label:'Bookmarks',on:E.panel==='marks',fn:()=>togglePanel('marks')},{icon:'search',label:'Find in note',on:E.panel==='find',fn:()=>togglePanel('find')},
+    {icon:'note',label:'Comments',on:E.panel==='comments',fn:()=>togglePanel('comments')},{icon:'spark',label:S.sample?'Ask AI':'Ask Claude',on:E.panel==='ai',fn:()=>togglePanel('ai')},{icon:'moon',label:'Night reading',on:LOOK.nr!=='off',fn:()=>nightMenu(btn)},
+    E.readOnly?null:{icon:fingerDraws()?'touch':'stylus',label:'Touch and Pencil',fn:()=>inputMenu(btn)}]},{zoom:{get:()=>E.zoom,set:z=>setZoom(z)}},'-']:[]),
   due&&!E.readOnly?{icon:'tape',label:'Review missed tape',sub:due+(due===1?' tape':' tapes')+' due today',fn:reviewTape}:null,
+  allTapes().length?{icon:'tape',label:'Quiz me on the tape',fn:()=>tapeQuiz()}:null,
   {icon:'pages',label:'Go to page…',fn:jumpDialog},
   ph&&!PN?{icon:'clock',label:'Recent notes',fn:()=>recentMenu(btn,PN)}:null,
   SP.can()||SP.s?{icon:'side',label:SP.s?'Side by side options':'Side by side with another note…',fn:()=>SP.menu(btn)}:null,
   E.readOnly?null:{icon:'link',label:'Add a link to another note…',fn:()=>linkChip(E.order[E.current])},
-  E.order.some(id=>{const g=E.pages.get(id);return g&&g.kind!=='paper'})&&!E.readOnly?{icon:'scan',label:'Read scanned pages…',fn:()=>scanDialog()}:null,
-  {icon:'pages',label:'Organize pages',fn:()=>organize()},
-  {icon:'scissors',label:'Split or extract pages…',fn:()=>splitDialog()},
-  {icon:'plus',label:'Add blank page at end',fn:()=>addPage(E.order.length)},
+  allTapes().length?{icon:'eye',label:'Reveal all tape',fn:revealAllTape}:null,allTapes().length?{icon:'eyeoff',label:'Cover all tape',fn:coverAllTape}:null,'-',
+  sub('pages','Pages','Add, insert, organize, split, page numbers',[{icon:'plus',label:'Add blank page at end',fn:()=>addPage(E.order.length)},
   {icon:'upload',label:'Insert PDF or image pages…',fn:()=>insertFromFile(E.order.length)},
-  {icon:'convert',label:'Convert handwriting on this page',fn:()=>convertPage(E.order[E.current])},
-  E.readOnly?null:'-',E.readOnly?null:{icon:'editpdf',label:'Edit PDF text and images',fn:()=>setEditSub('blocks')},E.readOnly?null:{icon:'hash',label:'Page numbers…',fn:pageNumDialog},E.readOnly?null:{icon:'drop',label:'Watermark…',fn:watermarkDialog},
-  ...(allTapes().length?['-',{icon:'spark',label:'Tape quiz round',fn:()=>tapeQuiz()},{icon:'eye',label:'Reveal all tape',fn:revealAllTape},{icon:'eyeoff',label:'Cover all tape',fn:coverAllTape}]:[]),
-  '-',{icon:'download',label:'Export as PDF',fn:()=>exportNotePdf(n,E.order.map(id=>E.pages.get(id)).filter(Boolean))},
+  {icon:'pages',label:'Organize pages',sub:'Reorder, rotate or delete pages',fn:()=>organize()},
+  {icon:'scissors',label:'Split or extract pages…',sub:'Make a new note from some pages',fn:()=>splitDialog()},
+  E.readOnly?null:'-',E.readOnly?null:{icon:'hash',label:'Page numbers…',fn:pageNumDialog},E.readOnly?null:{icon:'drop',label:'Watermark…',fn:watermarkDialog}]),
+  sub('convert','Read and convert','Handwriting to text, scanned pages, PDF text',[{icon:'convert',label:'Convert handwriting on this page',sub:'Turns it into typed text',fn:()=>convertPage(E.order[E.current])},
+  E.order.some(id=>{const g=E.pages.get(id);return g&&g.kind!=='paper'})&&!E.readOnly?{icon:'scan',label:'Read scanned pages…',sub:'So search and Find can see their words',fn:()=>scanDialog()}:null,
+  E.readOnly?null:{icon:'editpdf',label:'Edit PDF text and images',fn:()=>setEditSub('blocks')}]),
+  sub('download','Export','As a PDF, or this page as a picture',[{icon:'download',label:'Export as PDF',fn:()=>exportNotePdf(n,E.order.map(id=>E.pages.get(id)).filter(Boolean))},
   allTapes().length?{icon:'download',label:'Export as PDF without tape',fn:()=>exportNotePdf(n,E.order.map(id=>E.pages.get(id)).filter(Boolean).map(pg=>Object.assign({},pg,{items:(pg.items||[]).filter(i=>i.type!=='tape')})))}:null,
-  {icon:'image',label:'Export this page as PNG',fn:async()=>{const pg=E.pages.get(E.order[E.current]);if(!pg)return;const cv=await renderPageCanvas(pg,1700,{bg:true,ink:true,items:true,rotate:true});saveFile((n.title||'page')+' p'+(E.current+1)+'.png',await canvasBlob(cv))}},
-  '-',{icon:'folder',label:'Move to folder…',fn:()=>moveMenu(btn,[n.id])},{icon:'tag',label:'Set subject…',fn:()=>subjectPick(btn,[n.id])},
-  n.origin==='notebook'?{icon:'book',label:'Change cover…',fn:()=>coverDialog(n)}:null,
+  {icon:'image',label:'Export this page as PNG',fn:async()=>{const pg=E.pages.get(E.order[E.current]);if(!pg)return;const cv=await renderPageCanvas(pg,1700,{bg:true,ink:true,items:true,rotate:true});saveFile((n.title||'page')+' p'+(E.current+1)+'.png',await canvasBlob(cv))}}]),
+  sub('folder','File this note',n.origin==='notebook'?'Folder, subject, cover':'Folder, subject',[{icon:'folder',label:'Move to folder…',fn:()=>moveMenu(btn,[n.id])},{icon:'tag',label:'Set subject…',fn:()=>subjectPick(btn,[n.id])},
+  n.origin==='notebook'?{icon:'book',label:'Change cover…',fn:()=>coverDialog(n)}:null]),
+  '-',{icon:'help',label:'How to use Folio',fn:guideDialog},
   {icon:'trash',label:'Delete document',danger:true,fn:async()=>{await trashNotes([n.id]);leave()}}],{alignRight:true})}
 
 /* ---------- pages ---------- */
@@ -6539,7 +6661,7 @@ function layoutAll(W0){const W=W0||pageW();for(const id of E.order){const pv=E.v
 /* the page area changed width (a side panel opened or closed, thumbnails, rotating the iPad, the keyboard): pages are fitted
    again, and the same spot of the same page stays in view. Before, the scroll distance stayed the same while every page above
    got shorter or taller, so opening Ask Claude or Comments jumped several pages (Safari has no scroll anchoring to hide it). */
-const onResize=debounce(()=>{if(!E.nid)return;const sc=E.scroller;if(!sc){layoutAll();return}const ax=sc.clientWidth/2,ay=sc.clientHeight/3,A=pageAnchor(sc.scrollLeft+ax,sc.scrollTop+ay);
+const onResize=debounce(()=>{if(!E.nid)return;const sc=E.scroller;if(!sc){layoutAll();return}if(E.glide&&performance.now()<E.glide.until){layoutAll();E.glide.go();onScroll();return}const ax=sc.clientWidth/2,ay=sc.clientHeight/3,A=pageAnchor(sc.scrollLeft+ax,sc.scrollTop+ay);
   layoutAll();if(A){const pv=E.views.get(A.id);if(pv){const el=pv.el;sc.scrollLeft=Math.max(0,el.offsetLeft+A.fx*el.offsetWidth-ax);sc.scrollTop=Math.max(0,el.offsetTop+A.fy*el.offsetHeight-ay);
     E.zlock={L:sc.scrollLeft,T:sc.scrollTop,until:performance.now()+300};lockFrame()}}onScroll()},150);
 /* zooming keeps the same spot of the same page under your fingers (or the cursor, or the middle of the screen).
@@ -6616,10 +6738,11 @@ function ensureInk(pv,noDraw){if(pv.ink.width)return true;if(!pv.bgReal||!(pv.re
 function drawInk(pv,exclude){const pg=E.pages.get(pv.id);if(!pg)return;if(!pv.ink.width&&!(pageNeedsInk(pg,pv)&&ensureInk(pv,true)))return;const c=pv.ink.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,pv.ink.width,pv.ink.height);
   const s=pv.s*pv.dpr;if((pg.items||[]).some(i=>UNDER.has(i.type)||i.type==='pdftext'))drawItems(c,pg,s,{pass:'under',skip:isHlMark});pv.dark=darkPaper(pv);drawStrokes(c,exclude?(pg.strokes||[]).filter((_,i)=>!exclude.has(i)):pg.strokes,s,pv);hlScratchFree();if(E.sel&&E.sel.pid===pv.id&&!exclude)drawSelBox(pv);nrSoon(pv)}
 let scrollRaf=0;function onScroll(){if(selHlOn.size)schedSelHl();if(LZ.trails.length||LZ.dot)laserKick();if(scrollRaf)return;scrollRaf=requestAnimationFrame(()=>{scrollRaf=0;scrollWork()})}
-function scrollWork(){if(!E.scroller||!E.nid)return;E.scrollBusyUntil=Date.now()+200;const sc=E.scroller,mid=sc.scrollTop+sc.clientHeight/2;
+function scrollWork(){if(!E.scroller||!E.nid)return;E.scrollBusyUntil=Date.now()+200;const sc=E.scroller,end=sc.scrollTop+sc.clientHeight>=sc.scrollHeight-4,mid=end&&sc.scrollTop>4?1e9:sc.scrollTop+sc.clientHeight*.3;
   if(E.offs.length!==E.order.length||E.offs.some(o=>!o))measureOffs();const O=E.offs;let lo=0,hi=O.length-1;
   while(lo<hi){const m=(lo+hi)>>1;if(O[m]&&O[m][1]<mid)lo=m+1;else hi=m}let best=lo;
-  if(best>0&&O[best]&&O[best-1]&&Math.abs((O[best-1][0]+O[best-1][1])/2-mid)<Math.abs((O[best][0]+O[best][1])/2-mid))best--;
+  if(end&&sc.scrollTop>4){/* at the very bottom: the last page, unless the one before it is still whole on screen */while(best>0&&O[best]&&O[best-1]&&O[best-1][0]>=sc.scrollTop-24)best--}
+  else if(best>0&&O[best]&&O[best-1]&&O[best][0]>mid&&mid-O[best-1][1]<O[best][0]-mid)best--;
   if(E.panel==='marks')bmActive();if(best!==E.current||!E.ind.textContent){if(best!==E.current&&E.panel==='ai'&&!S.sample&&CL.scope==='page')setTimeout(clRefresh,0);E.current=best;E.ind.textContent='Page '+(best+1)+' of '+E.order.length;{const t=E.thumbsEl&&E.thumbsEl.children[best];for(const x of E.thumbsEl?E.thumbsEl.querySelectorAll('.thumb.on'):[])if(x!==t)x.classList.remove('on');if(t)t.classList.add('on')}}
   if(E.posReady)posSoon();E.ind.classList.remove('idle');clearTimeout(E.indT);E.indT=setTimeout(()=>E.ind&&E.ind.classList.add('idle'),1400);if(floatEl&&floatEl.dataset.kind!=='keep')hideFloat()}
 /* Dec 22: go to a page (tap the page counter, or More › Go to page). Thumbnails are hidden on phones, so long PDFs needed this */
@@ -6637,7 +6760,7 @@ function tapeQuiz(only,review){for(const x of $$('.sc-offer',E.body))x.remove();
   TQ={cards,i:0,missed:new Set(),first:0,total:cards.length,bar,open:false,review:!!review};tqShow()}
 function tqCur(){return TQ&&TQ.cards[TQ.i]}
 function tqMark(on){if(!E.pagesEl)return;for(const el of $$('.it-tape.tq-on',E.pagesEl))el.classList.remove('tq-on');const c=on&&tqCur();if(c)for(const id of tapeIds(c.it)){const el=E.pagesEl.querySelector('.it-tape[data-id="'+id+'"]');if(el)el.classList.add('tq-on')}}
-function tqGo(c){const pv=E.views.get(c.pid);if(!pv)return;const y=pv.el.offsetTop+(pv.rot?0:(c.it.y+c.it.h/2)*pv.s)-E.scroller.clientHeight*.4;E.scroller.scrollTo({top:Math.max(0,y),behavior:'smooth'})}
+function tqGo(c){const pv=E.views.get(c.pid);if(!pv)return;glide(()=>pv.el.offsetTop+(pv.rot?0:(c.it.y+c.it.h/2)*pv.s)-E.scroller.clientHeight*.4)}
 function tqShow(){if(!TQ||!TQ.bar.isConnected){TQ=null;return}const b=TQ.bar;b.innerHTML='';const c=tqCur();const x=h('button',{class:'ib','aria-label':'End quiz',title:'End quiz',onclick:()=>tqEnd()},ico('x'));
   if(!c){tqMark(false);const miss=TQ.missed;const nx=RV.next(E.nid),more=RV.list().filter(x=>x.n.id!==E.nid)[0];RV.push();b.append(...[h('span',{class:'tq-t'},'Done: '+TQ.first+' of '+TQ.total+' right the first time'),miss.size||TQ.review?h('span',{class:'tq-sub'},miss.size?(miss.size===1?'The one you missed comes':'The '+miss.size+' you missed come')+' back tomorrow.':nx?'Next review '+RV.when(nx)+'.':'You have learned every tape you missed here.'):null,
       miss.size?h('button',{class:'btn sm primary',onclick:()=>tapeQuiz(new Set(miss),TQ.review)},'Again with '+miss.size+' missed'):null,TQ.review&&more&&!PN?h('button',{class:'btn sm primary',onclick:()=>{tqEnd();openNote(more.n.id,{review:true})}},'Next: '+(more.n.title||'Untitled').slice(0,24)+' ('+more.c+')'):null,h('button',{class:'btn sm',onclick:()=>tqEnd()},'Finish')].filter(Boolean));return}
@@ -6647,7 +6770,9 @@ function tqShow(){if(!TQ||!TQ.bar.isConnected){TQ=null;return}const b=TQ.bar;b.i
 function tqNext(ok){const c=tqCur();if(!c)return;if(ok){if(!c.again){TQ.first++;RV.ok(E.nid,c.k)}}else{if(!TQ.missed.has(c.k))RV.miss(E.nid,c.k);TQ.missed.add(c.k);TQ.cards.push(Object.assign({},c,{again:true}))}
   for(const id of tapeIds(c.it))E.tapeOpen.delete(id);refreshTapes();TQ.i++;TQ.open=false;tqShow()}
 function tqEnd(){if(!TQ)return;if(TQ.bar)TQ.bar.remove();tqMark(false);TQ=null;RV.push();if(E.nid&&E.tool==='tape')renderTools()}
-function scrollToPage(i,flash){const pv=E.views.get(E.order[i]);if(!pv)return;E.scroller.scrollTo({top:pv.el.offsetTop-20,behavior:'smooth'});if(flash){pv.el.classList.remove('flash');void pv.el.offsetWidth;pv.el.classList.add('flash')}}
+/* Dec 26: a jump keeps its goal for a moment. When the page area changes size meanwhile (a panel closing on a phone), onResize goes on to the goal instead of stopping where the scroll happened to be */
+function glide(top,left){const go=()=>{const o={top:Math.max(0,top()),behavior:'smooth'};if(left)o.left=left();E.scroller.scrollTo(o)};E.glide={go,until:performance.now()+1100};E.zlock=null;go()}
+function scrollToPage(i,flash){const pv=E.views.get(E.order[i]);if(!pv)return;glide(()=>pv.el.offsetTop-20);if(flash){pv.el.classList.remove('flash');void pv.el.offsetWidth;pv.el.classList.add('flash')}}
 function buildThumbs(){if(!E.thumbsEl||E.thumbsEl.hidden)return;E.thumbsEl.innerHTML='';E.order.forEach((id,i)=>{const pg=E.pages.get(id);if(!pg)return;const a=pg.aspect||PAGE_ASPECT,r=(pg.rot||0)%180;
   const cv=h('canvas',{width:120,height:Math.round(120*(r?1/a:a))});const t=h('div',{class:'thumb'+(i===E.current?' on':''),dataset:{id},onclick:()=>{markBack(i);scrollToPage(i,true)}},cv,String(i+1));E.thumbsEl.append(t);E.tio.observe(t);if(E.tfo)E.tfo.observe(t)})}
 const thumbBusyIds=new Set();
@@ -6934,7 +7059,7 @@ function setInput(m){setPref('input',m);for(const x of EDS)if(x.E.nid||x===OWN){
 function penSeen(){if(pref('penSeen',false))return;setPref('penSeen',true);if(E.input==='auto'){for(const x of EDS)if(x.E.nid)x.applyInput();toast('Apple Pencil detected. Now only the Pencil writes, and fingers scroll and zoom. Change this with the Pencil button.',null,5200)}}
 function inputMenu(btn){const m=E.input;openMenu(btn,[{head:'Write with'},
   {icon:'stylus',label:'Apple Pencil only',sub:'Pen, highlighter, eraser and the other tools respond only to the Pencil. Fingers scroll, pinch to zoom and tap. Your palm is ignored.',check:m==='pencil',fn:()=>setInput('pencil')},
-  {icon:'hand',label:'Fingers and Pencil',sub:'Write with one finger. Use two fingers to scroll and pinch to zoom.',check:m==='finger',fn:()=>setInput('finger')},
+  {icon:'touch',label:'Fingers and Pencil',sub:'Write with one finger. Use two fingers to scroll and pinch to zoom.',check:m==='finger',fn:()=>setInput('finger')},
   {icon:'spark',label:'Automatic',sub:'Fingers write until an Apple Pencil touches the page, then only the Pencil writes.',check:m==='auto',fn:()=>setInput('auto')},'-',
   {icon:'undo',label:'Two-finger tap to undo',sub:'Three-finger tap redoes.',check:E.tapUndo,fn:()=>{E.tapUndo=!E.tapUndo;setPref('tapUndo',E.tapUndo);toast(E.tapUndo?'Two-finger tap undoes':'Tap gestures off')}}],{alignRight:true,wide:true})}
 function finishPtr(P0){if(P0&&E.ptr===P0)up({pointerId:P0.id,clientX:0,clientY:0},P0.pv,false)}
@@ -7356,7 +7481,7 @@ function cmGoto(e,o={}){const pv=E.views.get(e.pid);if(!pv)return;const [ax,ay]=
   const top=pv.el.offsetTop+(pv.rot?0:ay*pv.s)-sc.clientHeight*.32,left=pv.rot?sc.scrollLeft:Math.max(0,pv.el.offsetLeft+ax*pv.s-sc.clientWidth/2);
   const go=()=>{const v=E.views.get(e.pid);if(!v)return;cmOpen(v,e.it,o);const pin=v.notes&&v.notes.querySelector('.cpin[data-id="'+e.it.id+'"]');if(pin){pin.classList.remove('pulse');void pin.offsetWidth;pin.classList.add('pulse')}};
   if(Math.abs(sc.scrollTop-top)<4){go();return}let done=false;const fin=()=>{if(done)return;done=true;sc.removeEventListener('scrollend',fin);go()};
-  sc.addEventListener('scrollend',fin);setTimeout(fin,650);sc.scrollTo({top:Math.max(0,top),left,behavior:'smooth'})}
+  sc.addEventListener('scrollend',fin);setTimeout(fin,650);glide(()=>pv.el.offsetTop+(pv.rot?0:ay*pv.s)-sc.clientHeight*.32,()=>pv.rot?sc.scrollLeft:Math.max(0,pv.el.offsetLeft+ax*pv.s-sc.clientWidth/2))}
 function cmPanelMark(){if(E.panel!=='comments'||!E.panelEl)return;for(const r of $$('.cm-row',E.panelEl))r.classList.toggle('on',r.dataset.id===CM.id)}
 function cmPanelSync(){if(E.panel!=='comments'||!E.panelEl)return;const L=E.panelEl.querySelector('.cm-list'),st=L?L.scrollTop:0;renderPanel();const L2=E.panelEl.querySelector('.cm-list');if(L2)L2.scrollTop=st}
 async function insertImage(){if(!S.assets){toast('Only the owner and editors can add images.','err');return}commitEdit();const [f]=await pickFiles('image/png,image/jpeg,image/webp,image/gif',false);if(!f)return;if(f.size>ONE_MAX){toast(errText({code:'too_large_img'}),'err');return}
@@ -7717,7 +7842,7 @@ function onKey(e){if(!SP.active(PN))return;if(!PN&&S.route.name!=='editor')retur
   if(mod&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();return}if(mod&&e.key.toLowerCase()==='y'){e.preventDefault();redo();return}
   if(mod&&e.key.toLowerCase()==='f'){e.preventDefault();if(E.panel==='find'&&FX.inp&&FX.inp.isConnected){FX.inp.focus();FX.inp.select()}else togglePanel('find',true);return}
   if(E.panel==='find'&&((mod&&e.key.toLowerCase()==='g')||e.key==='F3')){e.preventDefault();fxGo(FX.cur+(e.shiftKey?-1:1));return}
-  if(mod&&(e.key==='='||e.key==='+')){e.preventDefault();setZoom(E.zoom*1.2);return}if(mod&&e.key==='-'){e.preventDefault();setZoom(E.zoom/1.2);return}
+  if(mod&&(e.key==='='||e.key==='+')){e.preventDefault();setZoom(E.zoom*1.2);return}if(mod&&e.key==='-'){e.preventDefault();setZoom(E.zoom/1.2);return}if(mod&&e.key==='0'){e.preventDefault();setZoom(1);return}
   if(e.key==='Delete'||e.key==='Backspace'){if(E.sel){e.preventDefault();deleteSel()}else if(E.itemSel){e.preventDefault();const pv=E.views.get(E.itemSel.pid);removeItem(pv,E.itemSel.id)}return}
   if(e.key==='Escape'){commitEdit();clearSel();deselectItem();hideFloat();closePop();return}
   if(e.key===' '&&!mod&&!e.altKey){e.preventDefault();if(!E.spaceHand){E.spaceHand=true;applyRootClass()}return}
@@ -7726,7 +7851,7 @@ function onKeyUp(e){if(e.key===' ')spaceOff()}
 function spaceOff(){if(!E.spaceHand)return;E.spaceHand=false;applyRootClass()}
 
 /* ---------- side panels: find, comments, AI ---------- */
-function togglePanel(kind,force){bmFlush();if(kind==='find')setTimeout(ensureTextLayers,0);const wasFind=E.panel==='find';if(E.panel===kind&&!force){E.panel=null;E.panelEl&&E.panelEl.remove();E.panelEl=null}else{E.panel=kind;renderPanel()}if(wasFind&&E.panel!=='find')fxClear();
+function togglePanel(kind,force){bmFlush();if(kind==='find')setTimeout(ensureTextLayers,0);const wasFind=E.panel==='find';if(kind==='marks'&&!force){BM.edit=false;BM.one=null}if(E.panel===kind&&!force){E.panel=null;E.panelEl&&E.panelEl.remove();E.panelEl=null}else{E.panel=kind;renderPanel()}if(wasFind&&E.panel!=='find')fxClear();
   for(const k of ['find','comments','ai','marks']){const b=$('#b-'+k);if(b)b.classList.toggle('on',E.panel===k)}setTimeout(onResize,10)}
 function renderPanel(){bmFlush();if(!E.panel)return;if(!E.panelEl){E.panelEl=h('aside',{class:'panel'});E.body.append(E.panelEl)}const P0=E.panelEl;P0.innerHTML='';P0.classList.remove('fx-panel','fx-mini');
   const head=(t)=>h('header',null,h('h3',null,t),h('button',{class:'ib','aria-label':'Close panel',onclick:()=>togglePanel(E.panel)},ico('x')));
@@ -7879,12 +8004,12 @@ const BM={edit:false,sig:'',pend:null};function bmFlush(){const f=BM.pend;BM.pen
 const bmList=()=>(E.note&&E.note.bookmarks||[]).filter(b=>E.order.includes(b.pid));
 function bmSave(list,manual){const n=E.note;n.bookmarks=list;BM.sig=JSON.stringify(list);const patch={bookmarks:list};if(manual)patch.updatedAt=Date.now();dbUpd(notePath(E.nid),patch).catch(()=>toast('Could not save the bookmark.','err'))}
 function bmPos(b){const pv=E.views.get(b.pid);return pv?pv.el.offsetTop+(pv.rot?0:(b.y||0)*pv.s):0}
-function bmGo(b){const pv=E.views.get(b.pid);if(!pv)return;markBack(E.order.indexOf(b.pid));E.scroller.scrollTo({top:Math.max(0,bmPos(b)-12),behavior:'smooth'});pv.el.classList.remove('flash');void pv.el.offsetWidth;pv.el.classList.add('flash')}
+function bmGo(b){const pv=E.views.get(b.pid);if(!pv)return;markBack(E.order.indexOf(b.pid));glide(()=>bmPos(b)-12);pv.el.classList.remove('flash');void pv.el.offsetWidth;pv.el.classList.add('flash')}
 function bmAdd(pid,y){const i=E.order.indexOf(pid);if(i<0)return;const b={id:uid(),pid,y:Math.round(y||0),title:'Page '+(i+1),lv:1};
   const pos=new Map(E.order.map((p,k)=>[p,k]));const list=bmList().concat([b]).sort((a,c)=>(pos.get(a.pid)-pos.get(c.pid))||(a.y||0)-(c.y||0));bmSave(list,true);
   if(E.panel!=='marks')togglePanel('marks',true);else bmPanelSync();setTimeout(()=>{const inp=E.panelEl&&E.panelEl.querySelector('.bm-row[data-id="'+b.id+'"] input');if(inp){inp.focus();inp.select()}else bmRename(b)},60);toast('Bookmarked page '+(i+1)+'.')}
-function bmRename(b){BM.edit=true;bmPanelSync();const inp=E.panelEl&&E.panelEl.querySelector('.bm-row[data-id="'+b.id+'"] input');if(inp){inp.focus();inp.select()}}
-function bmActive(){if(!E.panelEl)return;const y=E.scroller.scrollTop+E.scroller.clientHeight*.25;let cur=null;for(const b of bmList())if(bmPos(b)<=y)cur=b.id;
+function bmRename(b){BM.one=b.id;bmPanelSync();const inp=E.panelEl&&E.panelEl.querySelector('.bm-row[data-id="'+b.id+'"] input');if(inp){inp.focus();inp.select()}}
+function bmActive(){if(!E.panelEl)return;const O=E.offs[E.current],y=Math.max(E.scroller.scrollTop+E.scroller.clientHeight*.3,O?O[0]+1:0);let cur=null;for(const b of bmList())if(bmPos(b)<=y)cur=b.id;
   for(const r of E.panelEl.querySelectorAll('.bm-row'))r.classList.toggle('on',r.dataset.id===cur)}
 function bmPanelSync(){if(E.panel!=='marks'||!E.panelEl)return;const L=E.panelEl.querySelector('.bm-list'),st=L?L.scrollTop:0;renderPanel();const L2=E.panelEl.querySelector('.bm-list');if(L2)L2.scrollTop=st}
 function bmPanel(P0,head){const list=bmList();BM.sig=JSON.stringify(E.note.bookmarks||[]);const ro=E.readOnly;
@@ -7898,9 +8023,9 @@ function bmPanel(P0,head){const list=bmList();BM.sig=JSON.stringify(E.note.bookm
       isPdf&&!ro?h('button',{class:'btn',style:{marginTop:'6px'},onclick:async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='Looking for headings…';const marks=await makeBookmarks(E.nid);
         bmSave(bmList().filter(x=>!x.auto).concat(marks),false);dbUpd(notePath(E.nid),{bmAuto:'done'}).catch(()=>{});toast(marks.length?'Added '+marks.length+' bookmarks.':'No headings found in this PDF. Use Bookmark here instead.');bmPanelSync()}},ico('spark'),'Find bookmarks automatically'):null));return}
   for(const b of list){const i=E.order.indexOf(b.pid);
-    const row=h('div',{class:'bm-row lv'+(b.lv||1),dataset:{id:b.id},role:BM.edit?null:'button',tabindex:BM.edit?null:'0'});
-    if(BM.edit&&!ro){const inp=h('input',{class:'input',value:b.title||'','aria-label':'Bookmark name'});const commit=()=>{const v=inp.value.trim()||('Page '+(i+1));if(v!==b.title){b.title=v;delete b.auto;bmSave(bmList(),true)}};
-      inp.addEventListener('change',()=>{BM.pend=null;commit()});inp.addEventListener('input',()=>{BM.pend=commit});inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();inp.blur()}});
+    const row=h('div',{class:'bm-row lv'+(b.lv||1),dataset:{id:b.id},role:BM.edit||BM.one===b.id?null:'button',tabindex:BM.edit||BM.one===b.id?null:'0'});
+    if((BM.edit||BM.one===b.id)&&!ro){const inp=h('input',{class:'input',value:b.title||'','aria-label':'Bookmark name'});const commit=()=>{const v=inp.value.trim()||('Page '+(i+1));if(v!==b.title){/* the list may have been read again since this row was drawn: change the one that is saved */const L=bmList(),c=L.find(x=>x.id===b.id)||b;for(const x of [b,c]){x.title=v;delete x.auto}bmSave(L,true)}};
+      inp.addEventListener('change',()=>{BM.pend=null;commit()});inp.addEventListener('input',()=>{BM.pend=commit});if(!BM.edit)inp.addEventListener('blur',()=>{if(BM.one!==b.id)return;BM.one=null;setTimeout(()=>{bmFlush();bmPanelSync()},80)});inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();inp.blur()}});
       row.append(inp,h('span',{class:'bm-pn'},String(i+1)),h('button',{class:'ib','aria-label':'Delete bookmark',title:'Delete',onclick:()=>{bmSave(bmList().filter(x=>x.id!==b.id),true);bmPanelSync()}},ico('trash')))}
     else{row.append(h('span',{class:'bm-t'},b.title||('Page '+(i+1))),h('span',{class:'bm-pn'},String(i+1)));row.addEventListener('click',()=>{bmGo(b);if(paneW()<700)togglePanel('marks')});row.addEventListener('keydown',e=>{if(e.key==='Enter')bmGo(b)})}
     body.append(row)}
@@ -8109,7 +8234,7 @@ async function splitDialog(preIds){flush();if(E.editing)commitEdit();const order
     busy=false;paint()}
   buildSide();if(pre.length)setTimeout(()=>{const t=T[pre[0]];if(t)t.el.scrollIntoView({block:'center'})},50);else{const t=T[st.sel.values().next().value];if(t&&t.i>3)setTimeout(()=>t.el.scrollIntoView({block:'center'}),50)}}
 
-return Object.assign(API,{open,close,onNotes,night,flush,commit:()=>commitEdit(),rehome,here,goPage,blur:blurPane,resize:()=>onResize()})};
+return Object.assign(API,{pick:t=>{setTool(t);const T=E.toolsEl;if(T){T.classList.remove('flash');void T.offsetWidth;T.classList.add('flash')}},run:k=>{const b=E.root&&E.root.querySelector('.ed-right button[aria-label="More"]');if(!b)return;if(k==='link')linkChip(E.order[E.current]);else if(k==='side')SP.menu(b);else if(k==='marks')togglePanel('marks',true);else if(k==='night')nightMenu(b);else if(k==='export')exportNotePdf(E.note,E.order.map(id=>E.pages.get(id)).filter(Boolean))},open,close,onNotes,night,flush,commit:()=>commitEdit(),rehome,here,goPage,blur:blurPane,resize:()=>onResize()})};
 const Ed=mkEd(null);window.Ed=Ed;
 
 /* ================= IndexedDB inside study apps ================= */
@@ -8460,7 +8585,7 @@ async function appDialog(n){const edit=!!n;n=n||{};let color=n.cover||APP_COLORS
     h('label',{class:'f'},'Or paste the code',code),h('label',{class:'f'},'Link to the original (optional)',link),
     h('div',{class:'f'},h('span',null,'Color'),swatches(APP_COLORS,color,c=>color=c)),
     h('div',{style:{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'10px'}},h('label',{class:'f'},'Folder',fsel),h('label',{class:'f'},'Subject',ssel)));
-  const r=await dialog({title:edit?'Edit app':'Add HTML app',wide:true,body,actions:[{label:'Cancel'},{label:edit?'Save':'Add app',primary:true,fn:()=>{
+  const r=await dialog({title:edit?'Edit app':'Add a study app',wide:true,body,actions:[{label:'Cancel'},{label:edit?'Save':'Add app',primary:true,fn:()=>{
     const html=picked?picked.text:code.value.trim();const url=link.value.trim();
     if(url&&!/^https:\/\//i.test(url)){toast('The link must start with https://','err');return false}
     if(html&&!looksHtml(html)){toast('That does not look like HTML.','err');return false}
@@ -8612,7 +8737,7 @@ const mkTN=PN=>{let T={};const $=(s,r)=>(r||T.root||document).querySelector(s);c
     const sub=n.subjectId&&S.subjects.get(n.subjectId);const f=n.folderId&&S.folders.get(n.folderId);
     root.append(h('div',{class:'ed-top'},h('div',{class:'ed-title'},PN?h('button',{class:'ib','aria-label':'Close this side',title:'Close this side',onclick:()=>{save.flush();SP.end(true)}},ico('x')):h('button',{class:'ib','aria-label':'Back to library',onclick:()=>{forgetOpen();save.flush();goLibrary()}},ico('back')),h('button',{class:'ib b-rec','aria-label':'Recent notes',title:'Recent notes',onclick:e=>recentMenu(e.currentTarget,PN)},ico('clock')),title,h('span',{class:'save-st',id:'tn-st'},'')),
       h('div',{class:'ed-right'},f?h('span',{class:'chip',style:{marginRight:'4px'}},ico('folder'),f.name):null,sub?h('span',{class:'chip',style:{marginRight:'6px'}},h('span',{class:'dot',style:{'--c':sub.color}}),sub.name):null,
-        T.readOnly?null:modeBtn('read','eye','Read'),T.readOnly?null:modeBtn('edit','pen','Edit'),T.readOnly?null:modeBtn('split','split','Edit with preview'),
+        T.readOnly||T.mode==='read'?null:modeBtn(T.mode==='split'?'edit':'split','split',T.mode==='split'?'Hide the preview':'Edit with preview'),T.readOnly?null:h('button',{class:'btn sm b-edit'+(T.mode==='read'?'':' primary'),'aria-label':T.mode==='read'?'Edit':'Done, read the note',onclick:()=>{T.mode=T.mode==='read'?'edit':'read';setPref('tnmode',T.mode);if(T.mode==='read')save.flush();build();if(T.mode!=='read')focusEdit()}},ico(T.mode==='read'?'pen':'check'),T.mode==='read'?'Edit':'Done'),
         PN||!SP.can()?null:h('button',{class:'ib',id:'b-side','aria-label':'Side by side with another note',title:'Side by side with another note',onclick:e=>SP.menu(e.currentTarget)},ico('side')),
         h('button',{class:'ib'+(T.panel==='ai'?' on':''),id:'b-ai','aria-label':'Ask AI about this note',onclick:()=>{T.panel=T.panel==='ai'?null:'ai';build()}},ico('spark')),
         h('button',{class:'ib','aria-label':'More',onclick:e=>tnMenu(e.currentTarget)},ico('more')))));
@@ -8622,7 +8747,8 @@ const mkTN=PN=>{let T={};const $=(s,r)=>(r||T.root||document).querySelector(s);c
       const edit=h('div',{class:'tn-pane tn-edit'},fmt,ta);body.append(edit);if(T.mode==='split')body.append(readPane)}else body.append(readPane);
     if(T.panel==='ai'){const P0=h('aside',{class:'panel'});AI.panel(P0,t=>h('header',null,h('h3',null,t),h('button',{class:'ib','aria-label':'Close panel',onclick:()=>{T.panel=null;build()}},ico('x'))),async()=>({text:'# '+(T.note.title||'')+'\n\n'+T.md}),{title:()=>T.note.title,folderId:()=>T.note.folderId,subjectId:()=>T.note.subjectId,key:()=>T.nid});body.append(P0)}
     root.append(body);HO.append(root);paint();if(T.back){const bk=T.back;backToNote(body,bk,PN)}}
-  function paint(){const p=$('#tn-prose');if(!p)return;p.innerHTML=T.md.trim()?renderMd(T.md):'<p style="color:var(--muted)">This note is empty.'+(T.readOnly?'':' Switch to Edit to start writing.')+'</p>';
+  function paint(){const p=$('#tn-prose');if(!p)return;p.innerHTML=T.md.trim()?renderMd(T.md):'<p style="color:var(--muted)">This note is empty.'+(T.readOnly?'':' Tap here to start writing.')+'</p>';
+    p.onclick=!T.md.trim()&&!T.readOnly?()=>focusEdit():null;
     $$('a',p).forEach(a=>{a.target='_blank';a.rel='noopener'});noteLinks(p);const boxes=$$('input[type=checkbox]',p);boxes.forEach((b,i)=>{if(T.readOnly)return;b.disabled=false;b.onchange=()=>toggleTask(i,b.checked)});if(T.find||T.at0)arrive(p)}
   function toggleTask(i,on){let k=-1,fence=false;T.md=T.md.split('\n').map(L=>{if(/^\s*(```|~~~)/.test(L)){fence=!fence;return L}if(fence)return L;
     return L.replace(/^(\s*(?:>\s*)*(?:[-*+]|\d+[.)])\s+)\[( |x|X)\]/,(m,a)=>{k++;return k===i?a+(on?'[x]':'[ ]'):m})}).join('\n');T.dirty=true;save();const ta=$('#tn-ta');if(ta)ta.value=T.md}
@@ -8632,7 +8758,7 @@ const mkTN=PN=>{let T={};const $=(s,r)=>(r||T.root||document).querySelector(s);c
   function tnMenu(btn){const n=T.note;openMenu(btn,[SP.can()||SP.s?{icon:'side',label:SP.s?'Side by side options':'Side by side with another note…',fn:()=>SP.menu(btn)}:null,PN?null:{icon:'clock',label:'Recent notes',fn:()=>recentMenu(btn,PN)},{icon:'link',label:'Copy link to this note',fn:()=>{LCLIP={n:n.id,t:n.title||'Untitled'};toast('Copied. When you add a link in another note, this note is at the top of the list.',null,4500)}},'-',{icon:'download',label:'Export Markdown (.md)',fn:()=>saveFile(safeName(n.title)+'.md',T.md)},
     {icon:'download',label:'Export web page (.html)',fn:()=>saveFile(safeName(n.title)+'.html','<!doctype html><meta charset="utf-8"><title>'+esc(n.title)+'</title><style>body{font:16px/1.6 system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;color:#16202B}table{border-collapse:collapse}td,th{border:1px solid #ccd;padding:6px 9px}mark{background:#ffe066}</style><h1>'+esc(n.title)+'</h1>'+renderMd(T.md))},
     S.canWrite?{icon:'folder',label:'Move to folder…',fn:()=>moveMenu(btn,[n.id])}:null,S.canWrite?{icon:'tag',label:'Set subject…',fn:()=>subjectPick(btn,[n.id])}:null,
-    S.canWrite?{icon:'copy',label:'Duplicate',fn:()=>duplicateNote(Object.assign({},n,{md:T.md}))}:null,
+    S.canWrite?{icon:'copy',label:'Duplicate',fn:()=>duplicateNote(Object.assign({},n,{md:T.md}))}:null,{icon:'help',label:'How to use Folio',fn:guideDialog},
     S.canWrite?'-':null,S.canWrite?{icon:'trash',label:'Delete note',danger:true,fn:async()=>{save.flush();await trashNotes([n.id]);leave()}}:null],{alignRight:true})}
   function onNotes(){const n=S.notes.get(T.nid);if(!n){leave();return}const prev=T.note;T.note=n;const ta=$('#tn-ta');
     if(!T.dirty&&!SV.tn.has(T.nid)&&(n.md||'')!==T.md&&!(ta&&document.activeElement===ta)){T.md=n.md||'';if(ta)ta.value=T.md;paint()}
