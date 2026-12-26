@@ -1,7 +1,7 @@
 /* Folio offline: keeps the app page on the device so it opens with no internet.
    Your notes, PDFs and study apps are not here: they live in the app's own storage on each device.
    Every address is relative to this file, so the site works at any address or sub-folder. */
-const VERSION = 'folio-shell 2026-12-25 dog logo';
+const VERSION = 'folio-shell 2026-12-25 faster start';
 const BASE = new URL('./', self.location).pathname;
 const APP = BASE + 'index.html';
 const SHELL = [APP, BASE + 'manifest.json', BASE + 'icon-192.png', BASE + 'icon-512.png'];
@@ -52,7 +52,9 @@ self.addEventListener('fetch', e => {
   if (!SHELL.includes(key)) return;
   e.respondWith((async () => {
     const c = await caches.open(VERSION);
-    const fresh = fetch(key, { cache: 'no-cache' }).then(async r => { if (await good(key, r)) await c.put(key, r.clone()); return r; });
+    /* the same file as the saved copy (the site gives each version its own tag): leave the saved copy as it is */
+    const same = (a, b) => { const x = a && a.headers.get('etag'), y = b && b.headers.get('etag'); return !!(x && y && x.replace(/^W\//, '') === y.replace(/^W\//, '')); };
+    const fresh = fetch(key, { cache: 'no-cache' }).then(async r => { if (!same(await c.match(key), r) && await good(key, r)) await c.put(key, r.clone()); return r; });
     /* the app page: open the copy saved on this device right away (no waiting on the internet), and fetch the newest
        version in the background. When it differs, the open page offers "New version ready · Tap to reload". */
     if (key === APP) {
