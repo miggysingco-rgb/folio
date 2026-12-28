@@ -1284,8 +1284,40 @@ html.kb .split{height:100%}
 .gd p{margin:2px 0 0;font-size:13.5px;line-height:1.4;color:var(--muted)}
 .gd>div{flex:1;min-width:0}
 .gd .btn{flex:none;align-self:center}
+/* ---------- Dec 28: two more themes from Migz's own extensions, Iron Decree and Conduit ----------
+   Only their colors are here. Shapes, lettering and pictures are in themes/iron.css and themes/conduit.css, fetched only while that theme is picked
+   (themeFile), so nobody else waits for them. Without the file the theme still works, in plain shapes and the usual letters. */
+:root[data-fo-theme="iron"]{
+  --bg:#0D1310; --side:#141B18; --surface:#1A231E; --surface2:#212C26; --hover:#2B3932;
+  --ink:#ECEBDD; --muted:#B4BFB3; --faint:#94A297; --line:#2E3B34; --line2:#4A5A51;
+  --accent:#5BDB9E; --accent-ink:#04130B; --accent-soft:#143727; --danger:#FF9580; --danger-soft:#44211A; --ok:#7BE08F; --warn:#F0B950;
+  --desk:#090D0B; --shadow:0 0 0 1px #050706,0 0 0 3px #26312B,0 0 0 4px #050706,0 10px 22px rgba(0,0,0,.5); --page-shadow:0 0 0 1px #050706,0 0 0 3px #26312B,0 14px 34px -10px rgba(0,0,0,.8);
+  --mag:#F3D98B; --gold:#E3BD5E; --sky:#E3BD5E; --peri:#5BDB9E;
+  --f-display:"FO Alegreya Sans","Segoe UI",system-ui,sans-serif; --f-body:"FO Alegreya Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --f-head:"FO Gotisch","Iowan Old Style",Georgia,serif;
+  --gild:linear-gradient(180deg,#F3D98B,#CAA24A 55%,#A98235); --plate:linear-gradient(180deg,#2F3B35,#1E2823 46%,#161E1A); --plate-hot:linear-gradient(180deg,#3B4B43,#26342D 46%,#1C2721);
+  --bevel:inset 0 1px 0 rgba(173,196,183,.22),inset 0 -1px 0 rgba(0,0,0,.5),0 1px 2px rgba(0,0,0,.45); --rim:#6D5220; scrollbar-color:#2A7D52 transparent; color-scheme:dark}
+:root[data-fo-theme="conduit"]{
+  --bg:#0E0609; --side:#15121A; --surface:#1E151B; --surface2:#291B22; --hover:#38212A;
+  --ink:#FBEFF1; --muted:#C7B3B9; --faint:#A28A92; --line:#3A232B; --line2:#5E3440;
+  --accent:#FF4A62; --accent-ink:#140205; --accent-soft:#431019; --danger:#FFA45C; --danger-soft:#43240C; --ok:#5EE0A6; --warn:#FFD166;
+  --desk:#09050A; --shadow:0 12px 26px -14px rgba(255,31,61,.45); --page-shadow:0 0 0 1px #43202A,0 16px 40px -18px rgba(255,31,61,.45);
+  --mag:#FBEFF1; --gold:#FFB45E; --sky:#FF4A62; --peri:#FFB3BF;
+  --f-display:"FO Chakra Petch","Segoe UI",system-ui,sans-serif; --f-body:"FO Chakra Petch",system-ui,-apple-system,"Segoe UI",sans-serif; --f-head:"FO Michroma","Eurostile","Segoe UI",system-ui,sans-serif;
+  --br:linear-gradient(#FF1F3D,#FF1F3D); --brs:var(--br) 0 0/14px 2px no-repeat,var(--br) 0 0/2px 14px no-repeat,var(--br) 100% 100%/14px 2px no-repeat,var(--br) 100% 100%/2px 14px no-repeat;
+  --beam:linear-gradient(90deg,transparent,rgba(255,31,61,.35) 18%,#FF1F3D 50%,rgba(255,31,61,.35) 82%,transparent); scrollbar-color:#7A2636 transparent; color-scheme:dark}
+/* their tiles in the picker, whatever theme is on */
+.thm small{display:block;padding:0 5px 1px;margin-top:-5px;font-weight:500;font-size:12px;line-height:1.3;color:var(--muted)}
+.thm[data-t="iron"] .thm-p{border-radius:2px;box-shadow:inset 0 0 0 1px #6D5220}
+.thm[data-t="iron"] .thm-p .c1,.thm[data-t="iron"] .thm-p .c2,.thm[data-t="iron"] .thm-p .c3{border-radius:1px;box-shadow:0 0 0 1.5px #3B4841}
+.thm[data-t="iron"] .thm-p::after{content:"";position:absolute;left:25%;right:0;top:0;height:7px;background:radial-gradient(circle at 50% 50%,#9DB0A5 0 1.2px,transparent 1.8px) 0 0/16px 7px repeat-x,linear-gradient(180deg,#38453D,#1B2420)}
+.thm[data-t="conduit"] .thm-p{border-radius:0;box-shadow:inset 0 0 0 1px #5E3440}
+.thm[data-t="conduit"] .thm-p .c1,.thm[data-t="conduit"] .thm-p .c2,.thm[data-t="conduit"] .thm-p .c3{border-radius:0;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
+.thm[data-t="conduit"] .thm-p .s{box-shadow:1px 0 0 #FF1F3D,3px 0 8px rgba(255,31,61,.8)}
 </style>
-<script>/* the theme picked in Folio, set before anything is drawn */(function(){try{var t=JSON.parse(localStorage.getItem("folio:theme")||"null");if(t==="light"||t==="dark"||t==="night")document.documentElement.setAttribute("data-fo-theme",t)}catch(e){}})()</script>
+<script>/* the theme picked in Folio, set before anything is drawn *//* Iron Decree and Conduit keep their shapes, lettering and pictures in a file of their own, fetched only when that theme is on */
+function themeFile(t,then){if(t!=="iron"&&t!=="conduit")return then&&then();var l=document.getElementById("fo-th-"+t);if(!l){l=document.createElement("link");l.id="fo-th-"+t;l.rel="stylesheet";l.href="themes/"+t+".css";if(!document.body)l.setAttribute("blocking","render");l.onerror=function(){l.remove()};document.head.appendChild(l)}
+if(then){if(l.sheet)then();else l.addEventListener("load",then,{once:true})}}
+(function(){try{var t=JSON.parse(localStorage.getItem("folio:theme")||"null");if(/^(light|dark|night|iron|conduit)$/.test(t)){document.documentElement.setAttribute("data-fo-theme",t);themeFile(t)}}catch(e){}})()</script>
 <div id="app"></div>
 <div class="toasts" id="toasts"></div>
 <script type="text/plain" id="folio-pdflib">!function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"function"==typeof define&&define.amd?define(["exports"],e):e((t=t||self).PDFLib={})}(this,(function(t){"use strict";
@@ -5300,29 +5332,29 @@ function openNote(id,opt){const n=S.notes.get(id);if(!n)return;if(SP.s&&(SP.s.id
 IC.palette='<path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.9-.8 1.9-1.8 0-1.3-1-1.5-1-2.6 0-.9.7-1.6 1.7-1.6H17a4 4 0 0 0 4-4C21 6.5 17 3 12 3z"/><circle cx="7.7" cy="11" r=".9"/><circle cx="10.5" cy="7.4" r=".9"/><circle cx="15" cy="7.7" r=".9"/>';
 IC.moon='<path d="M20.5 14.3A8.5 8.5 0 1 1 9.7 3.5a6.8 6.8 0 0 0 10.8 10.8z"/>';
 const LOOK={theme:pref('theme','auto'),nr:pref('nightread','off'),cont:pref('showcont',true)!==false,tiles:pref('showtiles',true)!==false};
-if(!/^(light|dark|night)$/.test(LOOK.theme))LOOK.theme='auto';if(!/^(dim|dark)$/.test(LOOK.nr))LOOK.nr='off';
+if(!/^(light|dark|night|iron|conduit)$/.test(LOOK.theme))LOOK.theme='auto';if(!/^(dim|dark)$/.test(LOOK.nr))LOOK.nr='off';
 const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 const darkMQ=matchMedia('(prefers-color-scheme: dark)');
 function themeDark(){if(LOOK.theme!=='auto')return LOOK.theme!=='light';const a=document.documentElement.getAttribute('data-theme');return a?a==='dark':darkMQ.matches}
-function applyTheme(){const R=document.documentElement;if(LOOK.theme==='auto')R.removeAttribute('data-fo-theme');else R.setAttribute('data-fo-theme',LOOK.theme);
+function applyTheme(){const R=document.documentElement;if(LOOK.theme==='auto')R.removeAttribute('data-fo-theme');else R.setAttribute('data-fo-theme',LOOK.theme);themeFile(LOOK.theme);
   if(R.hasAttribute('data-fo-dark')!==themeDark())R.toggleAttribute('data-fo-dark',themeDark());
   /* the phone's status bar follows the theme too */
   let m=document.getElementById('fo-tc');if(LOOK.theme==='auto'){if(m)m.remove();return}
-  if(!m){m=document.createElement('meta');m.id='fo-tc';m.name='theme-color';document.head.prepend(m)}m.content={light:'#FFFFFF',dark:'#141A22',night:'#180C2D'}[LOOK.theme]}
-function setTheme(t){LOOK.theme=t;setPref('theme',t);applyTheme();if(t==='night')glitch()}
-function glitch(){if(LOOK.theme!=='night'||calm())return;const l=$('.lib');if(!l)return;l.classList.remove('glitch');void l.offsetWidth;l.classList.add('glitch');setTimeout(()=>l.classList.remove('glitch'),700)}
+  if(!m){m=document.createElement('meta');m.id='fo-tc';m.name='theme-color';document.head.prepend(m)}m.content={light:'#FFFFFF',dark:'#141A22',night:'#180C2D',iron:'#2B3731',conduit:'#1D1A22'}[LOOK.theme]}
+function setTheme(t){LOOK.theme=t;setPref('theme',t);applyTheme();themeFile(t,()=>{if(LOOK.theme===t)glitch()})}
+function glitch(){const ms={night:700,iron:1300,conduit:1300}[LOOK.theme];if(!ms||calm())return;const l=$('.lib');if(!l)return;l.classList.remove('glitch');void l.offsetWidth;l.classList.add('glitch');clearTimeout(glitch.t);glitch.t=setTimeout(()=>l.classList.remove('glitch'),ms)}
 applyTheme();try{darkMQ.addEventListener('change',applyTheme);new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']})}catch(e){}
-const THEMES=[['auto','Match device'],['light','Light'],['dark','Dark'],['night','Night City']];
-const THM_C={light:['#EDF0F4','#FFFFFF','#C9D5F8','#2E55E6','#5B6878','#16202B','#F0B37A'],dark:['#0E1319','#141A22','#2B3A63','#7D9BFF','#9AA7B6','#E6ECF3','#3E6B5C'],night:['#120822','#180C2D','#4E377C','#19F0FF','#B9ACD9','#FF2A8A','#F7E733']};
+const THEMES=[['auto','Match device'],['light','Light'],['dark','Dark'],['night','Night City'],['iron','Iron Decree','Matches the YouTube theme'],['conduit','Conduit','Matches the browser theme']];
+const THM_C={light:['#EDF0F4','#FFFFFF','#C9D5F8','#2E55E6','#5B6878','#16202B','#F0B37A'],dark:['#0E1319','#141A22','#2B3A63','#7D9BFF','#9AA7B6','#E6ECF3','#3E6B5C'],night:['#120822','#180C2D','#4E377C','#19F0FF','#B9ACD9','#FF2A8A','#F7E733'],iron:['#0F1613','#1B2420','#CAA24A','#2A7D52','#B4BFB3','#F3D98B','#3B4841'],conduit:['#15070B','#1D1A22','#5E3440','#FF1F3D','#C7B3B9','#FBEFF1','#FFB3BF']};
 const NR=[['off','Off','Pages look the way they were made'],['dim','Dim','A soft shade over the page. Every color stays true'],['dark','Dark','Dark page, light text. Pictures keep their real colors']];
 function setNight(m){LOOK.nr=m;setPref('nightread',m);for(const x of [S.route.name==='editor'?Ed:null,SP.s&&SP.s.inst])if(x&&x.night)x.night()}
 function nightMenu(btn){openMenu(btn,[{head:'Night reading'},...NR.map(([k,l,s])=>({icon:k==='off'?'eye':'moon',label:l,sub:s,check:LOOK.nr===k,fn:()=>setNight(k)}))],{alignRight:true,wide:true})}
 function lookDialog(){
   const tiles=h('div',{class:'thms',role:'group','aria-label':'Theme'});
-  for(const [k,l] of THEMES){const c=THM_C[k]||THM_C[(document.documentElement.getAttribute('data-theme')||(darkMQ.matches?'dark':'light'))==='dark'?'dark':'light'];
+  for(const [k,l,sm] of THEMES){const c=THM_C[k]||THM_C[(document.documentElement.getAttribute('data-theme')||(darkMQ.matches?'dark':'light'))==='dark'?'dark':'light'];
     const vars={};'abcdefg'.split('').forEach((v,i)=>vars['--'+v]=c[i]);
-    const b=h('button',{class:'thm'+(LOOK.theme===k?' on':''),type:'button','aria-pressed':LOOK.theme===k?'true':'false',onclick:()=>{setTheme(k);$$('.thm',tiles).forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on));x.lastChild.lastChild.style.visibility=on?'':'hidden'})}},
-      h('span',{class:'thm-p','aria-hidden':'true',style:vars},...['s','s1','s2','s3','t','c1','c2','c3'].map(x=>h('i',{class:x}))),h('span',null,l,h('span',{style:{display:'inline-flex',visibility:LOOK.theme===k?'':'hidden'}},ico('check'))));tiles.append(b)}
+    const b=h('button',{class:'thm'+(LOOK.theme===k?' on':''),'data-t':sm?k:null,type:'button','aria-pressed':LOOK.theme===k?'true':'false',onclick:()=>{setTheme(k);$$('.thm',tiles).forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on));x.children[1].lastChild.style.visibility=on?'':'hidden'})}},
+      h('span',{class:'thm-p','aria-hidden':'true',style:vars},...['s','s1','s2','s3','t','c1','c2','c3'].map(x=>h('i',{class:x}))),h('span',null,l,h('span',{style:{display:'inline-flex',visibility:LOOK.theme===k?'':'hidden'}},ico('check'))),sm?h('small',null,sm):null);tiles.append(b)}
   const note=h('p',{class:'look-n'});const paintN=()=>{note.textContent=NR.find(x=>x[0]===LOOK.nr)[2]+(LOOK.nr==='off'?'.':'. Your files and exports never change.')};paintN();
   const seg=h('div',{class:'seg',role:'group','aria-label':'Night reading'});for(const [k,l] of NR){const b=h('button',{class:'btn'+(LOOK.nr===k?' on':''),type:'button','aria-pressed':LOOK.nr===k?'true':'false',onclick:()=>{setNight(k);$$('.btn',seg).forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',String(x===b))});paintN()}},l);seg.append(b)}
   const sw=(l,k,p)=>h('label',{class:'sws'},l,h('input',{type:'checkbox',role:'switch',checked:LOOK[k]||null,onchange:e=>{LOOK[k]=e.target.checked;setPref(p,LOOK[k]);if(S.route.name==='lib')renderLibrary()}}));

@@ -1,10 +1,12 @@
 /* Folio offline: keeps the app page on the device so it opens with no internet.
    Your notes, PDFs and study apps are not here: they live in the app's own storage on each device.
    Every address is relative to this file, so the site works at any address or sub-folder. */
-const VERSION = 'folio-shell 2026-12-26 easier';
+const VERSION = 'folio-shell 2026-12-28 themes';
 const BASE = new URL('./', self.location).pathname;
 const APP = BASE + 'index.html';
-const SHELL = [APP, BASE + 'manifest.json', BASE + 'icon-192.png', BASE + 'icon-512.png'];
+const SHELL = [APP, BASE + 'manifest.json', BASE + 'icon-192.png', BASE + 'icon-512.png',
+  /* the lettering and pictures of the Iron Decree and Conduit themes, so they show without internet too */
+  BASE + 'themes/iron.css', BASE + 'themes/conduit.css'];
 
 /* only keep a real copy: never a sign-in page, a redirect or an error */
 async function good(key, r) {
