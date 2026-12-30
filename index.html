@@ -8617,6 +8617,94 @@ function APP_SHIM(seed){var P=parent,d=seed&&typeof seed==='object'?seed:{},t=nu
   if(!window.claude){var c={use:function(name){return name==='tts'?getTts():Promise.resolve(name==='sample'?sample:name==='downloads'?downloads:null)}};try{Object.defineProperty(window,'claude',{value:Object.freeze(c),configurable:true})}catch(e){window.claude=c}}
   P.postMessage({__folio:'alive'},'*')}
 
+/* ================= Dec 30: study apps that share progress =================
+   Rooftop Finals and the Primary Quiz App use the same question names, so answers given in one count in the other.
+   Folio does it when one of them opens; the apps themselves stay as they are and nothing goes to Claude.
+   With each app's progress Folio keeps a small note (LINK) that travels inside the same saved copy:
+     r[app][question] = [seen, right, wrong, version]: what was answered in that app itself. Only that app raises its own version, so
+       adding up the newest of each gives the same total in any order, never twice, also after an older copy of one app wins.
+     q[question] = [seen, right, wrong, open mistake, stop, due day, when that changed, star, when that changed], as last shown in this app.
+     dy[app][day] = answers that day, for the quiz app's streak.
+   A reset is a drop in the totals, so it clears those answers in the other app too. */
+const LK=(()=>{const KEY='folio:link',QK='neuro-le1-ursos-quiz-v1',STOP=[1,3,7,14],NAME={quiz:'the quiz app',game:'Rooftop Finals'};
+  const recent=new Map();let closedAt=0;
+  const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:null,num=x=>Number.isFinite(x)&&x>0?Math.floor(x):0,parse=s=>{try{return typeof s==='string'?obj(JSON.parse(s)):null}catch(e){return null}};
+  const dstr=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const dayOf=t=>{const d=new Date(t);return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)},dayIn=s=>{const p=String(s).split('-').map(Number),n=Date.UTC(p[0],p[1]-1,p[2])/864e5;return Number.isFinite(n)?Math.round(n):0},dayOut=n=>new Date(n*864e5).toISOString().slice(0,10);
+  const kindOf=html=>html.includes(QK)?'quiz':/["'`]rf-/.test(html)&&html.includes('Rooftop Finals')?'game':'';
+  const kindIn=data=>obj(data)?QK in data?'quiz':'rf-rec' in data||'rf-seen' in data?'game':'':'';
+  /* the questions this file knows; the quiz app is only given those. Null: can't tell, so all of them */
+  function known(kind,html){if(kind!=='quiz')return null;const s=new Set(),re=/"id":\s?"([^"\\]{1,40})"/g;let m;while((m=re.exec(html)))s.add(m[1]);return s.size>20?s:null}
+  /* an app's own progress, question -> [seen, right, wrong, open, stop, due day (1: no date, so due now), star, time hint]. st: what to write back into. Null: not there or not readable */
+  function read(kind,data){const q={};
+    if(kind==='quiz'){const st=parse(data[QK]);if(!st)return null;const sq=st.q=obj(st.q)||{},star=st.star=obj(st.star)||{};
+      for(const id in sq){const r=obj(sq[id]);if(!r)continue;const o=r.m?1:0,sr=o&&obj(r.sr)&&r.sr.d&&r.sr.t===r.mt?r.sr:null,n=o?Math.min(3,sr?num(sr.n):r.ms?1:0):0;
+        q[id]=[num(r.s),num(r.c),num(r.w),o,n,o?sr?dayIn(sr.d):num(r.mt)?dayOf(r.mt)+STOP[n]:1:0,0,o?num(r.mt):num(r.cleared)]}
+      for(const id in star)if(star[id])(q[id]||(q[id]=[0,0,0,0,0,0,0,0]))[6]=1;return{st,q}}
+    let st=parse(data['rf-rec']);if(!st){let old=null;try{old=JSON.parse(data['rf-seen'])}catch(e){}if(!Array.isArray(old))return null;st={};for(const id of old)st[id]=[1,0,0,0,0,0,0]}
+    for(const id in st){const r=st[id];if(!Array.isArray(r))continue;const o=r[3]?1:0;q[id]=[num(r[0]),num(r[1]),num(r[2]),o,o?Math.min(3,num(r[4])):0,o?num(r[5])||1:0,r[6]?1:0,0]}return{st,q}}
+  function write(kind,data,st,x){const o=Object.assign({},data);
+    if(kind==='game'){for(const id of x){const r=st.L.q[id];if(r[0]||r[3]||r[7])st.app[id]=[r[0],r[1],r[2],r[3],r[4],r[5],r[7]];else delete st.app[id]}o['rf-rec']=JSON.stringify(st.app);return o}
+    const S0=st.app;for(const id of x){const r=st.L.q[id];if(r[7])S0.star[id]=true;else delete S0.star[id];if(!r[0]&&!r[3]){delete S0.q[id];continue}
+      const e=obj(S0.q[id])||(S0.q[id]={s:0,c:0,w:0,last:-1,m:0,ms:0});e.s=r[0];e.c=r[1];e.w=r[2];const now=read('quiz',{[QK]:JSON.stringify({q:{[id]:e}})}).q[id];
+      if(r[3]){if(!now[3]||now[4]!==r[4]||now[5]!==r[5]){if(!e.m||!e.mt)e.mt=r[6]||Date.now();e.m=1;e.ms=0;e.sr={n:r[4],d:dayOut(r[5]),t:e.mt};e.last=0}}
+      else if(e.m){e.m=0;e.ms=0;delete e.sr;e.cleared=r[6]||Date.now();e.last=1}else if(!(e.last>=0))e.last=r[1]?1:0}
+    o[QK]=JSON.stringify(S0);return o}
+  const fresh=id=>({v:1,id,q:{},r:{},dy:{}});
+  function linkOf(data,nid){const L=parse(data&&data[KEY]);return L&&L.v===1&&L.id&&obj(L.q)&&obj(L.r)&&obj(L.dy)?L:null}
+  const sum=(L,id,i,not)=>{let n=0;for(const R in L.r)if(R!==not){const a=L.r[R][id];if(a)n+=a[i]}return n};
+  /* what changed in the app since Folio last looked */
+  function note(L,q,at,first){const own=L.r[L.id]||(L.r[L.id]={}),dy=L.dy[L.id]||(L.dy[L.id]={}),Z=[0,0,0,0,0,0,0,0];
+    for(const id of new Set([...Object.keys(L.q),...Object.keys(q)])){const c=q[id]||Z;let r=L.q[id];if(!r){if(c===Z)continue;r=L.q[id]=[0,0,0,0,0,0,0,0,0]}
+      if(c[0]!==r[0]||c[1]!==r[1]||c[2]!==r[2]){const o=own[id]||[0,0,0,0];if(!first&&c[0]>r[0]){const k=dstr(new Date(at));dy[k]=(dy[k]||0)+c[0]-r[0]}
+        own[id]=[0,1,2].map(i=>c[i]-sum(L,id,i,L.id)).concat(Math.max(at,o[3]+1));r[0]=c[0];r[1]=c[1];r[2]=c[2]}
+      if(c[3]!==r[3]||c[4]!==r[4]||c[5]!==r[5]){r[3]=c[3];r[4]=c[4];r[5]=c[5];r[6]=first?Math.min(c[7],at):Math.max(at,r[6]+1)}else if(first&&c[7])r[6]=Math.min(c[7],at);
+      if(c[6]!==r[7]){r[7]=c[6];r[8]=first?0:Math.max(at,r[8]+1)}}}
+  /* bring in what another app knows. Both sides end up the same whichever opens first */
+  function merge(L,P,ok){let add=0,cut=0;const ch=new Set(),days={};
+    for(const R in P.r){const from=P.r[R],to=L.r[R]||(L.r[R]={});for(const id in from){if(ok&&!ok.has(id))continue;const a=from[id],b=to[id]||[0,0,0,-1];if(!(a[3]>b[3]))continue;to[id]=a.slice();
+        const d=[a[0]-b[0],a[1]-b[1],a[2]-b[2]];if(!d[0]&&!d[1]&&!d[2])continue;const r=L.q[id]||(L.q[id]=[0,0,0,0,0,0,0,0,0]);for(let i=0;i<3;i++)r[i]=Math.max(0,sum(L,id,i));ch.add(id);if(R!==L.id){if(d[0]>0)add+=d[0];else cut-=d[0]}}}
+    for(const R in P.dy){const from=P.dy[R],to=L.dy[R]||(L.dy[R]={});for(const k in from)if(from[k]>(to[k]||0)){days[k]=(days[k]||0)+from[k]-(to[k]||0);to[k]=from[k]}}
+    for(const id in P.q){if(ok&&!ok.has(id))continue;const p=P.q[id],r=L.q[id]||(L.q[id]=[0,0,0,0,0,0,0,0,0]);
+      let take=p[6]>r[6];if(p[6]===r[6]&&p[3])take=!r[3]||p[4]<r[4]||p[4]===r[4]&&p[5]<r[5];/* no telling which is newer: the open mistake stays, at its earlier stop */
+      if(take){if(p[3]!==r[3]||p[4]!==r[4]||p[5]!==r[5])ch.add(id);r[3]=p[3];r[4]=p[4];r[5]=p[5];r[6]=p[6]}
+      if(p[8]>r[8]||p[8]===r[8]&&p[7]&&!r[7]){if(p[7]!==r[7])ch.add(id);r[7]=p[7];r[8]=p[8]}}
+    return{add,cut,ch,days}}
+  /* ---------- in Folio ---------- */
+  const kinds=()=>pref('lk',{}),setKind=(n,k)=>{if((n.lk||'')===k)return;if(S.canWrite&&S.db)dbUpd(notePath(n.id),{lk:k||null}).catch(()=>{});const m=kinds();m[n.id]=k||0;setPref('lk',m)};
+  const kindN=n=>n.lk||kinds()[n.id]||'';
+  const path=id=>S.uid?'data/users/'+S.uid+'/app-'+id:null;
+  async function saved(id,quick){let a=recent.get(id)||null;const l=await AppIDB.lsGet(id);if(l&&l.data&&(!a||l.at>a.at))a=l;if(quick&&a)return a;
+    if(S.db&&path(id))try{const c=await bigGet(path(id));if(c&&obj(c.data)&&(!a||c.at>a.at))a=c}catch(e){if(!a)throw e}
+    if(!a){const p=obj(pref('app:'+id,null));if(p)a={data:p,at:1}}return a}
+  const apps=n=>[...S.notes.values()].filter(x=>x.kind==='app'&&x.assetId&&!x.trashed&&x.id!==n.id);
+  /* apps that already had progress before this: look at it once on this device */
+  async function scan(n){const m=kinds(),q=apps(n).filter(x=>!x.lk&&!(x.id in m)),got={};
+    await Promise.all(Array.from({length:6},async()=>{for(let x;(x=q.shift());)try{const s=await saved(x.id,true);got[x.id]=[x,kindIn(s&&s.data)]}catch(e){}}));
+    const k2=kinds();for(const id in got)if(!(id in k2))k2[id]=got[id][1]||0;setPref('lk',k2);for(const id in got)if(got[id][1]&&S.canWrite&&S.db)dbUpd(notePath(id),{lk:got[id][1]}).catch(()=>{})}
+  const others=n=>apps(n).filter(kindN);
+  async function gather(n){if(Date.now()-closedAt<400)await sleep(400);if(!others(n).length)await scan(n);
+    return(await Promise.all(others(n).map(async x=>{try{const s=await saved(x.id),k=kindN(x);if(!s)return null;let L=linkOf(s.data);const first=!L,r=read(k,s.data);if(!L){if(!r)return null;L=fresh(x.id)}if(L.off)return null;if(r)note(L,r.q,s.at||1,first);return{x,L}}catch(e){console.warn('shared progress',e);return null}}))).filter(Boolean)}
+  /* called as an app opens: gives back the progress to start it with */
+  async function prepare(n,html,data,at){const orig=data;const kind=kindOf(html);if(kind||n.lk)setKind(n,kind);if(!kind)return{data};
+    try{let L=linkOf(data);const first=!L;if(data[KEY]&&!L)return{data};const r=read(kind,data),raw=kind==='quiz'?data[QK]:data['rf-rec'];if(raw!=null&&!r)return{data};/* not readable: leave it all alone */
+      if(!L)L=fresh(n.id);if(r)note(L,r.q,at||1,first);data=Object.assign({},data);delete data[KEY];const lk={kind,L,app:r?r.st:kind==='quiz'?{q:{},star:{}}:{}};
+      if(!L.off){const ps=await Promise.race([gather(n),sleep(6000).then(()=>[])]);const ok=known(kind,html),ch=new Set(),days={};let add=0,cut=0,who=[];
+        for(const p of ps){const m=merge(L,p.L,ok);add+=m.add;cut+=m.cut;if(m.add||m.cut)who.push(p.x.title||NAME[kindN(p.x)]);for(const id of m.ch)ch.add(id);for(const k in m.days)days[k]=(days[k]||0)+m.days[k]}
+        const dk=kind==='quiz'?Object.keys(days):[];if(dk.length){const d=lk.app.days=obj(lk.app.days)||{};for(const k of dk)d[k]=num(d[k])+days[k]}
+        if(ch.size||dk.length){data=write(kind,data,lk,ch);return{data,lk,changed:true,add,cut,who:who.join(' and ')}}}
+      return{data,lk}}catch(e){console.warn('shared progress',e);return{data:orig}}}
+  /* every save: the app's data plus the note above */
+  function stamp(st,nid,d){const lk=st.lk;if(!lk)return d;try{const r=read(lk.kind,d);if(r)note(lk.L,r.q,Date.now(),false)}catch(e){console.warn(e)}const o=Object.assign({},d,{[KEY]:JSON.stringify(lk.L)});recent.set(nid,{data:o,at:Date.now()});return o}
+  function wrote(nid,data,at){const r=recent.get(nid);if(r&&r.data===data)r.at=at}
+  /* Reset progress in Folio's own menu */
+  const mates=n=>others(n).map(x=>x.title||NAME[kindN(x)]).join(' and ');
+  async function shares(n){if(!kindN(n)||!others(n).length)return'';const s=await saved(n.id).catch(()=>null),L=s&&linkOf(s.data);return L&&!L.off?mates(n):''}
+  async function cleared(n){const s=kindN(n)?await saved(n.id).catch(()=>null):null;recent.delete(n.id);if(!s)return null;let L=linkOf(s.data);if(!L){const r=read(kindN(n),s.data);if(r){L=fresh(n.id);note(L,r.q,s.at||1,true)}}if(!L)return null;
+    if(L.off){L=fresh(n.id+':'+Date.now().toString(36));L.off=1}else{const r=read(kindN(n),s.data);if(r)note(L,r.q,s.at||1,false);note(L,{},Date.now(),false)}return{[KEY]:JSON.stringify(L)}}
+  return{KEY,prepare,stamp,wrote,cleared,shares,mates,kindN,isOff:st=>!!(st.lk&&st.lk.L.off),setOff:(st,v)=>{if(v)st.lk.L.off=1;else delete st.lk.L.off},recent:id=>recent.get(id)||null,forget:id=>recent.delete(id),closing:()=>{closedAt=Date.now()},_t:{read,write,note,merge,fresh,known,kindOf}}})();
+window.LK=LK;
+
 const AV=(()=>{let A={};
   const nonce=()=>{const s=document.querySelector('script[nonce]');return s?(s.nonce||s.getAttribute('nonce')||''):''};
   function prep(html,saved){let src=String(html||'');const n=nonce();const na=n?' nonce="'+n.replace(/"/g,'')+'"':'';
@@ -8632,10 +8720,11 @@ const AV=(()=>{let A={};
   function blockedNote(st){if(st.bnote)return;st.bnote=true;toast('Folio couldn’t load this app’s online progress, so changes stay on this device for now. Reopen the app when you’re back online.','err',7000)}
   async function loadSaved(id){const st=A,p=dataPath(id),hk='apphold:'+id;let cloud=null,err=false;if(p&&S.db){try{const v=await bigGet(p);if(v&&v.data&&typeof v.data==='object')cloud=v}catch(e){console.warn('app progress',e);err=true}}
     const loc=await AppIDB.lsGet(id);const hold=pref(hk,null);if(err){st.lsBlocked=true;if(!hold)setPref(hk,{localAt:loc&&loc.at||0})}else if(hold){try{localStorage.removeItem('folio:'+hk)}catch(e){}}
-    const base=hold?(hold.localAt||0):(loc&&loc.at||0);if(loc&&loc.data&&(!cloud||base>(cloud.at||0)+1000))return loc.data;if(cloud)return cloud.data;
+    const base=hold?(hold.localAt||0):(loc&&loc.at||0);const rc=LK.recent(id);if(rc&&rc.at>=Math.max(loc&&loc.at||0,cloud&&cloud.at||0)){st.savedAt=rc.at;return rc.data}
+    if(loc&&loc.data&&(!cloud||base>(cloud.at||0)+1000)){st.savedAt=loc.at;return loc.data}if(cloud){st.savedAt=cloud.at;return cloud.data}st.savedAt=0;
     const l=pref('app:'+id,null);return l&&typeof l==='object'?l:{}}
   function cleanData(x){if(!x||typeof x!=='object'||Array.isArray(x))return null;const o={};let n=0;for(const k of Object.keys(x)){if(++n>10000)break;o[String(k).slice(0,500)]=String(x[k])}return o}
-  const saveData=debounce(async(id,data)=>{const at=Date.now(),st=A,force=st.force;st.lsFirst=0;AppIDB.lsPut(id,{data,at}).catch(()=>{});const p=dataPath(id);
+  const saveData=debounce(async(id,data)=>{const at=Date.now(),st=A,force=st.force;st.lsFirst=0;LK.wrote(id,data,at);AppIDB.lsPut(id,{data,at}).catch(()=>{});const p=dataPath(id);
     let size=0;for(const k in data)size+=k.length+data[k].length;
     if(p&&S.db&&st.lsBlocked){blockedNote(st);return}
     if(p&&S.db){/* big progress goes to the cloud at most every 15 s (and always when you leave the app) */
@@ -8650,9 +8739,9 @@ const AV=(()=>{let A={};
   function syncCloud(nid,st){if(st.cloudBlocked){blockedNote(st);return st.cloudChain||Promise.resolve()}st.cloudChain=(st.cloudChain||Promise.resolve()).then(async()=>{try{const r=await AppIDB.persistCloud(nid,st.idb,st.cloudPrev);if(r.ok){st.cloudPrev=r.doc;st.cloudBig=r.size>1e6}else if(r.big&&!st.bwarn){st.bwarn=true;toast('Saved on this device. This app’s data is over 75 MB, so it does not sync to your other devices.')}}catch(e){console.warn('app sync',e)}});return st.cloudChain}
   function flushAll(){if(!A.nid)return;if(A.dirty&&A.lastData){A.force=true;saveData.flush(A.nid,A.lastData);A.force=false}if(A.cloudT){clearTimeout(A.cloudT);A.cloudT=null;syncCloud(A.nid,A)}}
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushAll()});addEventListener('pagehide',flushAll);
-  function close(){if(!A.nid)return;if(A.ttsAsk)A.ttsAsk.cancel();if(A.ttsOwner&&S.tts){try{S.tts.stop().catch(()=>{})}catch(_){}}A.ttsOwner=null;flushAll();
+  function close(){if(!A.nid)return;if(A.lk)LK.closing();if(A.ttsAsk)A.ttsAsk.cancel();if(A.ttsOwner&&S.tts){try{S.tts.stop().catch(()=>{})}catch(_){}}A.ttsOwner=null;flushAll();
     /* Dec 22: an app sends its last change as it closes; keep listening for it for 2 s */
-    {const win=A.frame&&A.frame.contentWindow,st0=A,nid0=A.nid;if(win){const late=e=>{if(e.source!==win)return;const m=e.data;if(!m||m.__folio!=='ls')return;const d=cleanData(m.data);if(!d)return;const at=Date.now();
+    {const win=A.frame&&A.frame.contentWindow,st0=A,nid0=A.nid;if(win){const late=e=>{if(e.source!==win)return;const m=e.data;if(!m||m.__folio!=='ls')return;let d=cleanData(m.data);if(!d)return;d=LK.stamp(st0,nid0,d);const at=Date.now();LK.wrote(nid0,d,at);
       AppIDB.lsPut(nid0,{data:d,at}).catch(()=>{});const p=dataPath(nid0);if(p&&S.db&&!st0.lsBlocked)bigSet(p,{data:d,at}).catch(()=>{})};addEventListener('message',late);setTimeout(()=>removeEventListener('message',late),2000)}}
     window.removeEventListener('message',onMsg);for(const c of A.ctl.values())c.abort();clearTimeout(A.t);A.nid=null;document.body.classList.remove('app-focus')}
   function onNotes(){if(!A.nid)return;const n=S.notes.get(A.nid);if(!n||n.trashed){goLibrary();return}const changed=n.assetId!==A.note.assetId;A.note=n;const t=$('#app-title');if(t&&document.activeElement!==t)t.textContent=n.title||'Untitled app';if(changed)load()}
@@ -8674,7 +8763,8 @@ const AV=(()=>{let A={};
     const sp=h('div',{class:'av-load'},h('span',{class:'spin'}),'Opening '+(n.title||'app')+'…');stage.append(sp);
     if(!A.idbP)A.idbP=AppIDB.load(n.id).then(r=>{A.idb=r.model||{at:0,dbs:{}};A.cloudPrev=r.cloud;A.cloudBlocked=!!r.blocked;return A.idb}).catch(e=>{console.warn(e);A.idb={at:0,dbs:{}};A.cloudBlocked=true;return A.idb});
     let html,saved;try{[html,saved]=await Promise.all([fetchHtml(n).then(x=>window.__FO.offlineHtml(x)),loadSaved(n.id)])}catch(e){stage.innerHTML='';stage.append(failPanel(n,e&&e.message||'The app file could not be loaded.'));return}
-    if(A.nid!==n.id)return;A.lastData=saved;
+    if(A.nid!==n.id)return;const st=A;st.lk=null;const pr=await LK.prepare(n,html,saved,st.savedAt);if(A!==st||A.nid!==n.id||!sp.isConnected)return;A.lk=pr.lk||null;saved=pr.data;A.lastData=saved;
+    if(pr.changed){A.lastData=LK.stamp(A,n.id,saved);A.dirty=true;saveData.flush(n.id,A.lastData);if(pr.add)toast(pr.add+(pr.add===1?' answer':' answers')+' from '+pr.who+' added');else if(pr.cut)toast('Progress was reset in '+pr.who+', so it was cleared here too',null,5000)}
     const f=h('iframe',{class:'av-frame',title:n.title||'App',sandbox:'allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads allow-pointer-lock',
       allow:'autoplay; fullscreen; clipboard-write',referrerpolicy:'no-referrer'});
     f.srcdoc=prep(html,saved);stage.innerHTML='';stage.append(f);A.frame=f;
@@ -8710,7 +8800,7 @@ const AV=(()=>{let A={};
     if(m.__folio==='alive'){A.alive=true;const b=$('.av-banner');if(b)b.remove();const src=e.source,nid=A.nid;A.idbP.then(model=>{if(A.nid!==nid)return;try{src.postMessage({__folio:'idbseed',data:AppIDB.seedOf(model)},'*')}catch(err){console.warn('seed',err);src.postMessage({__folio:'idbseed',data:{dbs:{}}},'*')}});return}
     if(m.__folio==='idb'){if(!Array.isArray(m.ops)||!m.ops.length)return;const nid=A.nid;await A.idbP;if(A.nid!==nid)return;AppIDB.apply(A.idb,m.ops);
       AppIDB.persistLocal(nid,A.idb,m.ops).catch(err=>{console.warn(err);if(!A.lwarn){A.lwarn=true;toast('This app’s files could not be saved on this device.','err')}});queueCloud();return}
-    if(m.__folio==='ls'){const d=cleanData(m.data);if(d){A.lastData=d;A.dirty=true;if(!A.lsFirst)A.lsFirst=Date.now();if(Date.now()-A.lsFirst>3000)saveData.flush(A.nid,d);else saveData(A.nid,d)}return}
+    if(m.__folio==='ls'){let d=cleanData(m.data);if(d){d=LK.stamp(A,A.nid,d);A.lastData=d;A.dirty=true;if(!A.lsFirst)A.lsFirst=Date.now();if(Date.now()-A.lsFirst>3000)saveData.flush(A.nid,d);else saveData(A.nid,d)}return}
     if(m.__folio==='abort'){const c=A.ctl.get(m.id);if(c)c.abort();return}
     if(m.__folio==='call'){const src=e.source,id=m.id;const reply=o=>{try{src.postMessage(Object.assign({__folio:'reply',id},o),'*')}catch(_){}};
       const args=Array.isArray(m.args)?m.args:[];
@@ -8728,7 +8818,9 @@ const AV=(()=>{let A={};
         else throw{code:'not_granted'}}
       catch(err){reply({done:true,error:{code:err&&err.code||'error',message:err&&err.message||String(err),text:err&&err.text,reason:err&&err.reason,retryAfterMs:err&&err.retryAfterMs}})}}}
 
-  return{open,close,onNotes,prep,restart:()=>{if(A.nid)load(true)},isOpen:()=>!!A.nid,reopen:()=>{const n=A.note;A.nid=null;open(n)},forget:()=>{saveData.cancel();clearTimeout(A.cloudT);if(A.frame){A.frame.remove();A.frame=null}A.cloudT=null;A.idbP=null;A.idb=null;A.cloudPrev=null;A.dirty=false;A.lastData=null}}})();
+  /* share progress on or off, for the app that is open */
+  function share(v){if(!A.lk||v===undefined)return A.lk?{off:LK.isOff(A)}:null;const d=Object.assign({},A.lastData);delete d[LK.KEY];LK.setOff(A,!v);A.lastData=LK.stamp(A,A.nid,d);A.dirty=true;saveData.flush(A.nid,A.lastData);if(v)load(true);return{off:!v}}
+  return{open,close,onNotes,prep,share,restart:()=>{if(A.nid)load(true)},isOpen:()=>!!A.nid,reopen:()=>{const n=A.note;A.nid=null;open(n)},forget:()=>{saveData.cancel();clearTimeout(A.cloudT);if(A.frame){A.frame.remove();A.frame=null}A.cloudT=null;A.idbP=null;A.idb=null;A.cloudPrev=null;A.dirty=false;A.lastData=null}}})();
 window.AV=AV;
 
 /* add / edit an app */
@@ -8760,8 +8852,10 @@ async function appDialog(n){const edit=!!n;n=n||{};let color=n.cover||APP_COLORS
   const id=await createNote(Object.assign(fields,{source:'app'}));await waitNote(id);openNote(id);return id}
 async function replaceAppHtml(n){const [f]=await pickFiles('.html,.htm,text/html',false);if(!f)return;
   const t=progressToast('Uploading '+f.name+'…');try{const text=await readHtmlFile(f);if(!looksHtml(text))throw{message:'That does not look like HTML.'};const up=await uploadText(text,(i,k)=>t.set(k>1?'Uploading · part '+Math.min(i+1,k)+' of '+k:null,i/k));await dbUpd(notePath(n.id),{assetId:up.id,updatedAt:Date.now()});t.done();toast('Updated '+(n.title||'app'))}catch(e){t.done();toast(e.message||errText(e),'err')}}
-async function clearAppData(n){if(!await confirmBox('Reset progress?','Saved progress for “'+(n.title||'this app')+'” will be cleared. The app itself stays.','Reset'))return;
-  const here=AV.isOpen()&&S.route.id===n.id;if(here)AV.forget();if(S.uid&&S.db)await bigDel('data/users/'+S.uid+'/app-'+n.id);await AppIDB.clear(n.id);try{localStorage.removeItem('folio:app:'+n.id)}catch(e){}toast('Progress cleared');if(here)AV.reopen()}
+async function clearAppData(n){const mt=await LK.shares(n);if(!await confirmBox('Reset progress?','Saved progress for “'+(n.title||'this app')+'” will be cleared. The app itself stays.'+(mt?' It shares answers with '+mt+', so seen questions, mistakes and stars are cleared there too.':''),'Reset'))return;
+  const keep=await LK.cleared(n);
+  const here=AV.isOpen()&&S.route.id===n.id;if(here)AV.forget();if(S.uid&&S.db)await bigDel('data/users/'+S.uid+'/app-'+n.id);await AppIDB.clear(n.id);try{localStorage.removeItem('folio:app:'+n.id)}catch(e){}
+  if(keep){const v={data:keep,at:Date.now()};await AppIDB.lsPut(n.id,v).catch(()=>{});if(S.uid&&S.db)await bigSet('data/users/'+S.uid+'/app-'+n.id,v).catch(()=>{})}toast('Progress cleared');if(here)AV.reopen()}
 async function downloadAppHtml(n){if(!n.assetId)return;try{const t=await fetchAssetText(n.assetId);saveFile(safeName(n.title)+'.html',t)}catch(e){toast('Could not load the app file.','err')}}
 function appMenu(btn,n,inViewer){const items=[
   inViewer&&n.assetId&&window.AV&&AV.restart?{icon:'refresh',label:'Restart app',fn:()=>AV.restart()}:null,
@@ -8771,6 +8865,7 @@ function appMenu(btn,n,inViewer){const items=[
   n.assetId?{icon:'download',label:'Download .html',fn:()=>downloadAppHtml(n)}:null,'-',
   {icon:'folder',label:'Move to folder…',fn:()=>moveMenu(btn,[n.id])},{icon:'tag',label:'Set subject…',fn:()=>subjectPick(btn,[n.id])},
   {icon:'star',label:n.starred?'Unstar':'Star',fn:()=>dbUpd(notePath(n.id),{starred:!n.starred})},
+  inViewer&&window.AV&&AV.share()?(o=>({icon:'link',label:o.off?'Share progress: off':'Share progress: on',sub:LK.mates(n)?'With '+LK.mates(n):'With '+(LK.kindN(n)==='game'?'the Primary Quiz App':'Rooftop Finals')+', once it has been opened in Folio',fn:()=>{AV.share(o.off);if(!o.off)toast('This app now keeps its progress to itself')}}))(AV.share()):null,
   n.assetId?{icon:'refresh',label:'Reset progress…',fn:()=>clearAppData(n)}:null,'-',
   {icon:'trash',label:'Delete',danger:true,fn:async()=>{await trashNotes([n.id]);if(inViewer)goLibrary()}}].filter(Boolean);
   if(!S.canWrite)items.splice(0,items.length,...items.filter(i=>i!=='-'&&/Open original|Download/.test(i.label)));openMenu(btn,items,{alignRight:true})}
