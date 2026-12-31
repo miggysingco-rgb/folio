@@ -979,6 +979,17 @@ button.sy-row,.sy-row .go{cursor:pointer}
 .sy-n small{display:block;font:600 11px var(--f-body);color:var(--muted);margin-top:4px}
 .sy-n.word{font-size:15px}
 .sy-top .btn.primary{margin-left:auto}
+/* exams from the class schedule */
+.sy-n.sc-q{color:var(--muted)}
+.ct.ex.chk{border-left-style:dashed}
+.sc-f svg{width:18px;height:18px;color:var(--muted);flex:none}
+.sc-f>svg:last-child{transform:none}
+.sy-g2{flex:none;width:52px;display:grid;place-items:center}
+.sy-card>.sc-t{padding:12px 16px;border-top:1px solid var(--line)}.sc-t+.sy-row{border-top:1px solid var(--line)}
+.sc-m{justify-content:center;font-weight:600;font-size:14px;min-height:46px}
+.sc-s{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:10px;align-items:center;padding:5px 0;font-size:14.5px}
+.sc-s .btn{justify-self:end}
+.sc-w{flex-wrap:wrap}.sc-w>.btn{flex:1 1 130px}
 /* on All notes */
 .ct.ex{grid-template-columns:52px minmax(0,1fr);width:250px;border-left:4px solid var(--c,var(--accent))}
 .ct.fc .sy-g{width:51px;height:68px;border-radius:8px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);flex:none}
@@ -5812,39 +5823,200 @@ function syncDoc(pk,doc,stale){const norm=x=>{const o={},K=x&&x.k;if(K&&typeof K
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')push();else setTimeout(load,1800)});addEventListener('pagehide',()=>{if(lt)local();push()});
   return{load,push,get:k=>{const r=D()[k];return r&&r[1]||null},all:pre=>{const o=[];for(const k of Object.keys(D()))if(d[k][1]&&(!pre||k.startsWith(pre)))o.push([k,d[k][1]]);return o},
     put(k,v){D()[k]=[Math.max(Date.now(),(d[k]?d[k][0]:0)+1),v||0];soon()},/* from a sent note: kept unless this device has a newer one */take(k,at,v){if(!D()[k]||at>d[k][0]){d[k]=[at,v];soon()}},at:k=>D()[k]?d[k][0]:0}}
+/* ================= Dec 31: reading exams from a class schedule sheet =================
+   Three ways in, one shape out: the Google Sheets connector (Folio in Claude), the sheet's Excel copy, or its plain values by month (offline Folio).
+   A day is a whole number of days since Jan 1 1970, as in RV.day. Nothing here writes anywhere, and the sheet itself is never changed.
+   The sheet's address is never in this code: each person gives it to their own Folio. */
+const SHR=(()=>{
+  const DAY=864e5,MONTHS='jan feb mar apr may jun jul aug sep oct nov dec'.split(' '),monthOf=d=>{const x=new Date(d*DAY);return x.getUTCFullYear()*12+x.getUTCMonth()};
+  const tabMonth=t=>{const m=/^\s*([a-z]{3})[a-z]*\.?\s+(20\d\d)\s*$/i.exec(t||''),i=m?MONTHS.indexOf(m[1].toLowerCase()):-1;return i<0?null:+m[2]*12+i};
+  /* the subject names a cell can start with; the first that fits wins */
+  const SUBJECTS=[['Biochem Lab',/^biochem\w*\s+lab(oratory)?\b/i],['Epidemiology',/^epi(demiology)?\b/i],['FCM',/^fcm\b/i],['Neuroanatomy',/^neuro(anatomy)?\b/i],['Anatomy',/^anatomy\b/i],['Biochemistry',/^biochem(istry)?\b/i],['Physiology',/^physio(logy)?\b/i],['Histology',/^histo(logy)?\b/i],['PD1',/^p\.?\s?d\.?\s?(1|i)\b/i]];
+  const ACR=/^(FCM|PD1?|II|III|IV|VI?|DNA|RNA|TBA|SC|NS|CSF|DM|PTH|CNS|LE|SGD)$/;
+  const sentence=s=>{const c=s.replace(/[^A-Za-z]/g,'');if(c.length<4||c!==c.toUpperCase())return s;return s.split(' ').map((w,i)=>ACR.test(w)?w:i?w.toLowerCase():w[0]+w.slice(1).toLowerCase()).join(' ')};
+  const titled=s=>s.toLowerCase().split(' ').map((w,i)=>ACR.test(w.toUpperCase())?w.toUpperCase():i&&/^(of|the|and|for|to|in)$/.test(w)?w:w&&w[0].toUpperCase()+w.slice(1)).join(' ');
+  const clean=s=>String(s||'').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,' ').replace(/[ \t\u00A0]+/g,' ').replace(/ ?\n ?/g,'\n').trim();
+  const OFF=[[/\bno class(es)?\b/i,'No class'],[/\bdid not meet\b/i,'Did not meet'],[/\bcancel+ed\b/i,'Cancelled'],[/\bsuspended\b/i,'Suspended'],[/\b(to be )?re-?scheduled\b/i,'Rescheduled'],[/\bpostponed\b/i,'Postponed'],[/\bmoved\b(?= to\b|$)/i,'Moved']];
+  const MAYBE=[[/\btentative\b/i,'Tentative'],[/\btba\b|\bto be (announced|confirmed)\b/i,'To be announced']],HOW=[[/\brecorded lec(ture)?s?\b/i],[/\basynchronous( class)?\b/i],[/\b(zoom|online) class\b:?/i]];
+  const EXAM={test:t=>/\bexams?\b/i.test(t.replace(/\bphysical exams?\b/gi,' '))};
+  /* one cell -> {k: exam | off | maybe | days | other, s: subject, t: which exam, w: a word about its state}. shade: the green part of its color; the sheet's pink means an exam */
+  function cell(text,high,shade){let s=clean(text);const flat=s.replace(/\n/g,' ');if(!flat||/^deadline\b/i.test(flat))return null;const pink=shade>.69&&shade<.74;let subject='';
+    for(const [n,f] of SUBJECTS)if(f.test(flat)){subject=n;s=s.replace(f,'');break}
+    if(!subject&&(/\bexam(ination)?s?\s+week\b/i.test(flat)||high>=20))return EXAM.test(flat)?{k:'days',s:titled(flat.replace(/\s*\(.*\)$/,'')),t:'',w:''}:null;
+    if(!subject&&s.includes('\n')&&!/^friday event/i.test(s)){const i=s.indexOf('\n');subject=sentence(s.slice(0,i));s=s.slice(i+1)}
+    const take=L=>{for(const [f,w] of L)if(f.test(s)){s=s.replace(f,' ');return w||''}return''},off=take(OFF),may=off?'':take(MAYBE);take(HOW);
+    s=s.replace(/\s+/g,' ').replace(/\(\s*\)/g,'').replace(/^[\s:\/—–-]+|[\s:\/—–-]+$/g,'').trim();const exam=EXAM.test(s);if(!exam&&(off||!pink))return null;if(!subject&&!exam)return null;
+    s=sentence(s).replace(/\b(long|unit|final) exam\b/gi,m=>m[0].toUpperCase()+m.slice(1).toLowerCase()).replace(/ (written|practicals?)\b/gi,m=>m.toLowerCase()).replace(/(\)) refer to /i,'$1. Refer to ').replace(/^[,.\s]+/,'').replace(/\(\s+/g,'(').replace(/\s+\)/g,')');s=s.replace(/^((?:long|unit|final) exam[^\/]*?) \/ /i,'$1: ');s=s&&s[0].toUpperCase()+s.slice(1);
+    return{k:off?'off':exam?'exam':'maybe',s:subject,t:s,w:off||may||(exam?'':'pink')}}
+  /* one month's tab, in the connector's shape. tba: things listed beside the week with no date yet */
+  function tab(sh){const month=tabMonth(sh.properties&&sh.properties.title),b=sh.data&&sh.data[0]||{},r0=b.startRow||0,c0=b.startColumn||0,rows=b.rowData||[],span=new Map((sh.merges||[]).map(m=>[(m.startRowIndex||0)+':'+(m.startColumnIndex||0),m])),out={month,days:new Set(),items:[],tba:[]};let dates=null,tbaAt=-1;
+    rows.forEach((row,i)=>{const cs=row&&row.values||[],tx=j=>clean(cs[j]&&cs[j].formattedValue),found=[];
+      cs.forEach((_,j)=>{const m=/^([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2})$/.exec(tx(j)),n=m?MONTHS.indexOf(m[1].toLowerCase()):-1;if(n>=0){let y=Math.floor(month/12),q=n-month%12;if(q>6)y--;if(q<-6)y++;found.push([j,Date.UTC(y,n,+m[2])/DAY])}});
+      if(found.length>=4){dates=new Map(found);for(const x of found)out.days.add(x[1]);tbaAt=-1;return}if(!dates)return;if(/^time$/i.test(tx(0))){dates=null;return}const first=Math.min(...dates.keys());
+      cs.forEach((c,j)=>{const v=tx(j);if(!v||j<first)return;const m=span.get((r0+i)+':'+(c0+j)),high=m?m.endRowIndex-m.startRowIndex:1,wide=m?m.endColumnIndex-m.startColumnIndex:1,sh2=c.effectiveFormat&&c.effectiveFormat.backgroundColor?c.effectiveFormat.backgroundColor.green:0;
+        if(!dates.has(j)){if(/^(tba|to be (re)?scheduled|to be announced)\b/i.test(v))tbaAt=j;else if(j===tbaAt){const it=cell(v,1,0);if(it&&it.k!=='days')out.tba.push({s:it.s,t:it.t})}return}
+        const it=cell(v,high,sh2);if(it)for(let q=j;q<j+wide;q++)if(dates.has(q))out.items.push(Object.assign({d:dates.get(q)},it))})});return out}
+  /* every tab together -> {items, off, tba, days}. A week can be on two tabs: the tab of the day's own month wins. Exam weeks become one row from a first to a last day */
+  function exams(sheets,today){const T=sheets.filter(s=>tabMonth(s.properties&&s.properties.title)!=null).map(tab),own=new Set(T.flatMap(t=>[...t.days].filter(d=>monthOf(d)===t.month))),seen=new Set(),out={items:[],off:[],tba:[...new Map(T.flatMap(t=>t.tba).map(x=>[x.s+'|'+x.t,x])).values()],days:new Set(T.flatMap(t=>[...t.days]))},wk=new Map();
+    for(const t of T)for(const it of t.items){if(own.has(it.d)&&monthOf(it.d)!==t.month)continue;const key=[it.d,it.k,it.s,it.t].join('|');if(seen.has(key))continue;seen.add(key);if(it.k==='days'){const a=wk.get(it.s)||[];a.push(it.d);wk.set(it.s,a)}else if(it.d>=today)(it.k==='off'?out.off:out.items).push({d:it.d,s:it.s,t:it.t,w:it.w})}
+    for(const [s,a] of wk){a.sort((x,y)=>x-y);let r=null;for(const d of a){if(r&&d-r.e<=3)r.e=d;else{r={d,e:d,s,t:'',w:''};out.items.push(r)}}}
+    out.items=out.items.filter(x=>(x.e||x.d)>=today).sort((a,b)=>a.d-b.d||(a.s<b.s?-1:1));return out}
+
+  /* ---------- what changed since the last reading ----------
+     snapshot: {n: last number used, items: [{i: number, d: day, e: last day, s, t, w, was: day before the last move, at: day we saw that move, p: the hand-typed exam it goes with, x: hidden, u: not covered by the last reading}],
+     gone: the same, with g: the day we noticed and w: why}, tba}. An exam keeps its number when it moves or is reworded, so what you set on it stays. */
+  const key=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(),num=t=>{const m=/\bexam\s+(\d+|iv|v|vi{0,3}|i{1,3})\b/i.exec(t||'');return m?({i:1,ii:2,iii:3,iv:4,v:5,vi:6,vii:7,viii:8})[m[1].toLowerCase()]||+m[1]:0};
+  function merge(prev,got,today,force){const P=prev||{},old=[...(P.items||[]).filter(x=>(x.e||x.d)>=today).map(x=>[x,0]),...(P.gone||[]).map(x=>[x,1])],left=new Set(old),fresh=new Set(got.items),pair=[];let n=P.n||0;
+    const pass=f=>{const C=[];for(const o of left)for(const g of fresh)if(o[0].s===g.s){const c=f(o[0],g);if(c!=null&&c!==false)C.push([c===true?0:c,o,g])}C.sort((a,b)=>a[0]-b[0]);for(const [,o,g] of C)if(left.has(o)&&fresh.has(g)){left.delete(o);fresh.delete(g);pair.push([o[0],g])}};
+    pass((o,g)=>key(o.t)===key(g.t)&&o.d===g.d);
+    pass((o,g)=>o.d===g.d);
+    pass((o,g)=>{const z=Math.abs(o.d-g.d);return key(o.t)===key(g.t)&&z<=45?z:null});
+    pass((o,g)=>{const a=num(o.t),b=num(g.t),z=Math.abs(o.d-g.d);return a&&b?(a===b?z:null):z<=21?z+50:null});
+    const lost=[...left],here=(P.items||[]).filter(x=>(x.e||x.d)>=today&&got.days.has(x.d)&&!x.u&&!(got.plain&&x.w==='pink')),dropped=lost.filter(o=>!o[1]&&!(got.plain&&o[0].w==='pink')&&got.days.has(o[0].d)&&!got.off.some(f=>f.s===o[0].s&&f.d===o[0].d));
+    if(!force&&here.length>=4&&dropped.length>here.length*.5)return{odd:dropped.length};
+    const out={n:0,items:[],gone:[],tba:got.tba.slice(0,20)},mk=(o,g)=>{const x={i:o.i,d:g.d,s:g.s,t:g.t};if(g.e&&g.e!==g.d)x.e=g.e;if(g.w)x.w=g.w;if(o.p)x.p=o.p;if(o.x&&!o.g)x.x=o.x;if(o.d!==g.d&&o.was!==g.d&&!(o.e&&g.d>=o.d&&g.d<=o.e)){x.was=o.d;x.at=today}else if(o.was!=null&&o.was!==g.d&&today-o.at<=14){x.was=o.was;x.at=o.at}return x};
+    for(const [o,g] of pair)out.items.push(mk(o,g));for(const g of fresh)out.items.push(mk({i:++n,d:g.d},g));
+    const offs=new Set(got.off);for(const [o,was] of lost){const f=[...offs].find(f=>f.s===o.s&&f.d===o.d);if(f)offs.delete(f);const x={i:o.i,d:o.d,s:o.s,t:o.t};if(o.e)x.e=o.e;if(o.p)x.p=o.p;if(o.x)x.x=o.x;
+      if(!was&&!f&&(!got.days.has(o.d)||got.plain&&o.w==='pink')){x.u=1;if(o.w)x.w=o.w;out.items.push(x);continue}
+      x.w=f?f.w:was?o.w:'gone';x.g=was?o.g:today;/* off the sheet: until its day has passed; said to be moved: three weeks longer, for the new date */if(o.d+(x.w==='gone'?0:21)>=today)out.gone.push(x)}
+    /* the sheet itself says one was called off, and we never saw it before */
+    for(const f of offs)if(!out.items.some(x=>x.s===f.s&&(x.was===f.d||key(x.t)===key(f.t)&&x.d>f.d&&x.d-f.d<=21))&&!out.gone.some(x=>x.s===f.s&&x.d===f.d))out.gone.push({i:++n,d:f.d,s:f.s,t:f.t,w:f.w,g:today});
+    out.items.sort((a,b)=>a.d-b.d||a.i-b.i);out.gone.sort((a,b)=>a.d-b.d||a.i-b.i);out.n=n;return out}
+
+  /* ---------- the Excel copy ---------- */
+  const el=(d,t)=>[...d.getElementsByTagNameNS('*',t)],colOf=r=>{let n=0;for(const c of /^[A-Z]+/.exec(r)[0])n=n*26+c.charCodeAt(0)-64;return n-1},xml=t=>{const d=new DOMParser().parseFromString(t,'application/xml');if(d.getElementsByTagName('parsererror').length)throw{code:'shape'};return d};
+  async function fromXlsx(blob,want){let z;try{z=await window.FZip.reader(blob)}catch(e){throw{code:'notxlsx'}}if(!z.has('xl/workbook.xml'))throw{code:'notxlsx'};
+    const wb=xml(await z.text('xl/workbook.xml')),rel=new Map(el(xml(await z.text('xl/_rels/workbook.xml.rels')),'Relationship').map(r=>[r.getAttribute('Id'),r.getAttribute('Target')])),S1=el(wb,'sheet').map(s=>({t:s.getAttribute('name')||'',f:rel.get([...s.attributes].filter(a=>a.localName==='id').map(a=>a.value)[0])})).filter(s=>s.f&&want(tabMonth(s.t)));if(!S1.length)throw{code:'shape'};
+    const sst=z.has('xl/sharedStrings.xml')?el(xml(await z.text('xl/sharedStrings.xml')),'si').map(si=>el(si,'t').filter(t=>t.parentNode.localName!=='rPh').map(t=>t.textContent).join('')):[];
+    let shade=[];if(z.has('xl/styles.xml')){const st=xml(await z.text('xl/styles.xml')),F=el(st,'fills')[0]?el(el(st,'fills')[0],'fill').map(f=>{const c=el(f,'fgColor')[0],v=c&&c.getAttribute('rgb');return v&&v.length>=6?parseInt(v.slice(-4,-2),16)/255:0}):[],X=el(st,'cellXfs')[0];if(X)shade=el(X,'xf').map(x=>F[+x.getAttribute('fillId')]||0)}
+    const out=[];for(const s of S1){let t=await z.text('xl/'+s.f.replace(/^\/?(xl\/)?/,''));if(!t)continue;/* only the first 200 rows are read: the rest of a tab is empty */const merges=[...t.matchAll(/<(?:\w+:)?mergeCell\s[^>]*ref="([A-Z]+)(\d+):([A-Z]+)(\d+)"/g)].map(m=>({startRowIndex:+m[2]-1,endRowIndex:+m[4],startColumnIndex:colOf(m[1]),endColumnIndex:colOf(m[3])+1}));
+      const a=t.search(/<(?:\w+:)?sheetData\b/),b=t.search(/<(?:\w+:)?row\s[^>]*\br="201"/),e=b>0?b:t.search(/<\/(?:\w+:)?sheetData>/);if(a<0||e<0)continue;const body=t.slice(t.indexOf('>',a)+1,e),rowData=[];
+      for(const r of el(xml('<r xmlns:x="x">'+body.replace(/\s(?!xml:)\w+:\w+="[^"]*"/g,'')+'</r>'),'row')){const ri=+r.getAttribute('r')-1,values=[];for(const c of el(r,'c')){const j=colOf(c.getAttribute('r'))-1;if(j<0||j>9)continue;const k=c.getAttribute('t'),v=el(c,'v')[0],raw=v?v.textContent:'';let x=k==='s'?sst[+raw]||'':k==='inlineStr'?el(c,'t').map(t=>t.textContent).join(''):raw;
+          if(!k||k==='n'){const q=+raw;if(raw&&q>40000&&q<60000){const d=new Date((Math.floor(q)-25569)*DAY),m=MONTHS[d.getUTCMonth()];x=m[0].toUpperCase()+m.slice(1)+' '+d.getUTCDate()}}
+          if(x||shade[+c.getAttribute('s')])values[j]={formattedValue:x,effectiveFormat:{backgroundColor:{green:shade[+c.getAttribute('s')]||0}}}}
+        for(let j=0;j<values.length;j++)if(!values[j])values[j]={};rowData[ri]={values}}
+      out.push({properties:{title:s.t},merges,data:[{startRow:0,startColumn:1,rowData:Array.from(rowData,r=>r||{})}]});await sleep(0)}
+    return out}
+  /* the plain values of one month's tab. Google answers with the first tab when there is none by that name, so its dates are checked */
+  function fromValues(text,title){const a=text.indexOf('{'),b=text.lastIndexOf('}');let j;try{j=JSON.parse(text.slice(a,b+1))}catch(e){throw{code:'shape'}}if(!j.table)throw{code:'shape'};const sh={properties:{title},data:[{startRow:0,startColumn:1,rowData:(j.table.rows||[]).map(r=>({values:(r.c||[]).map(c=>c&&c.v!=null?{formattedValue:String(c.f!=null?c.f:c.v)}:{})}))}]},m=tabMonth(title);return[...tab(sh).days].filter(d=>monthOf(d)===m).length>=20?sh:null}
+  const titleOf=m=>'JANUARY FEBRUARY MARCH APRIL MAY JUNE JULY AUGUST SEPTEMBER OCTOBER NOVEMBER DECEMBER'.split(' ')[m%12]+' '+Math.floor(m/12);
+  /* the id in a pasted link */
+  const idOf=t=>{const m=/\/spreadsheets\/(?:u\/\d+\/)?d\/([\w-]{25,})/.exec(t||'')||/^\s*([\w-]{35,60})\s*$/.exec(t||'');return m?m[1]:null};
+  return{SUBJECTS,tabMonth,monthOf,titleOf,exams,merge,fromXlsx,fromValues,idOf,cell}})();
 const ST=(()=>{const DB=syncDoc('study','folio-study'),FC=syncDoc('cards','folio-cards',c=>c.x&&S.loaded&&c.x<RV.day()-30&&!S.notes.has(c.n)),X={DB,FC};
   const plur=(n,w)=>n+' '+w+(n===1?'':'s'),redraw=()=>{if(S.route.name==='lib'&&S.loaded)scheduleLib()},shut=()=>{const s=$('#side');if(s)s.classList.remove('open')};
   const subj=id=>id&&S.subjects.get(id)||null,subjName=id=>{const s=subj(id);return s?s.name:''};
-  X.load=()=>{DB.load();FC.load();TM.wakeUp()};
+  X.load=()=>{DB.load();FC.load();TM.wakeUp();SC.maybe()};
 
   /* ---------- exams ---------- */
   const dayOf=iso=>{const p=String(iso).split('-').map(Number);return Math.round(Date.UTC(p[0],p[1]-1,p[2])/864e5)},isoOf=n=>new Date(n*864e5).toISOString().slice(0,10);
   const dayText=iso=>{const p=String(iso).split('-').map(Number);return new Date(p[0],p[1]-1,p[2]).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})};
-  const exams=()=>{const n=RV.day();return DB.all('e:').map(([k,v])=>({k,s:v.s||null,t:v.t||'Exam',d:v.d,left:dayOf(v.d)-n})).filter(e=>e.left>=0).sort((a,b)=>a.left-b.left||a.t.localeCompare(b.t))};
+  const mine=()=>{const n=RV.day();return DB.all('e:').map(([k,v])=>({k,s:v.s||null,t:v.t||'Exam',d:v.d,left:dayOf(v.d)-n})).filter(e=>e.left>=0).sort((a,b)=>a.left-b.left||a.t.localeCompare(b.t))},exams=()=>SC.rows(mine());
+  const spanText=e=>e.e?dayText(e.d)+' to '+dayText(e.e):dayText(e.d),leftOf=e=>e.chk?h('span',{class:'sy-n sc-q','aria-label':'Check this one'},'?'):e.now?h('span',{class:'sy-n word'},'Now'):leftEl(e.left);
   const leftEl=n=>n<1?h('span',{class:'sy-n word'},'Today'):h('span',{class:'sy-n'},n,h('small',null,n===1?'day':'days'));
-  async function examDialog(e){const name=h('input',{class:'input',id:'ex-name',placeholder:'e.g. Long exam 2',value:e?e.t:''}),sel=h('select',{class:'input',id:'ex-subj'},subjectOptions(e?e.s:curSubject())),date=h('input',{class:'input',id:'ex-date',type:'date',value:e?e.d:'',min:e?null:isoOf(RV.day())}),msg=h('p',{class:'sy-p',style:{color:'var(--danger)',minHeight:'18px'},role:'status'});
+  /* pre: what a new exam starts with */
+  async function examDialog(e,pre){const o=e||pre||{},name=h('input',{class:'input',id:'ex-name',placeholder:'e.g. Long exam 2',value:o.t||''}),sel=h('select',{class:'input',id:'ex-subj'},subjectOptions(e||pre?o.s:curSubject())),date=h('input',{class:'input',id:'ex-date',type:'date',value:o.d||'',min:e?null:isoOf(RV.day())}),msg=h('p',{class:'sy-p',style:{color:'var(--danger)',minHeight:'18px'},role:'status'});
     const r=await dialog({title:e?'Edit exam':'Add an exam',nofocus:COARSE,body:h('div',{style:{display:'flex',flexDirection:'column',gap:'14px'}},h('label',{class:'f'},'Subject',sel),h('label',{class:'f'},'Name',name),h('label',{class:'f'},'Date',date),msg),
       actions:[e?{label:'Delete',danger:true,fn:()=>'del'}:null,{label:'Cancel'},{label:'Save',primary:true,fn:()=>{if(!/^\d{4}-\d\d-\d\d$/.test(date.value)){msg.textContent='Pick the exam’s date.';return false}if(dayOf(date.value)<RV.day()){msg.textContent='That day has passed. Pick a day from today on.';return false}return{s:sel.value||null,t:name.value.trim()||(sel.value?subjName(sel.value)+' exam':'Exam'),d:date.value}}}].filter(Boolean)});
-    if(!r)return;if(r==='del'){const v=DB.get(e.k);DB.put(e.k,0);const t=toast(h('span',null,'Exam deleted. ',h('button',{class:'btn sm',style:{marginLeft:'6px'},onclick:()=>{DB.put(e.k,v);t.remove();redraw()}},'Undo')),null,5000)}else DB.put(e?e.k:'e:'+uid(),r);redraw()}
+    if(!r)return;if(r==='del'){const v=DB.get(e.k);DB.put(e.k,0);const t=toast(h('span',null,'Exam deleted. ',h('button',{class:'btn sm',style:{marginLeft:'6px'},onclick:()=>{DB.put(e.k,v);t.remove();redraw()}},'Undo')),null,5000)}else DB.put(e?e.k:'e:'+uid(),r);SC.pair();redraw();return true}
   const load1=n=>{const c=cardsOf(n.id),due=c.filter(isDue).length;return{tapes:n.kind==='pages'?RV.due(n.id).length:0,cards:due,wait:(n.kind==='pages'?RV.waiting(n.id):0)+c.filter(x=>x[1].r[0]!==9).length}};
-  const dueIn=sid=>{let n=0;for(const x of liveNotes())if(x.subjectId===sid){const l=load1(x);n+=l.tapes+l.cards}return n};
+  /* counted once per drawing: a class schedule can list many exams of one subject */
+  let DM=null;const dueIn=sid=>{if(!DM){DM=new Map();queueMicrotask(()=>{DM=null})}if(DM.has(sid))return DM.get(sid);let n=0;for(const x of liveNotes())if(x.subjectId===sid){const l=load1(x);n+=l.tapes+l.cards}DM.set(sid,n);return n};
   /* what to look at first: what is due, then PDFs you haven't finished, then what you haven't opened for the longest time */
   function plan(sid){const L=[];for(const n of liveNotes()){if(n.subjectId!==sid)continue;const l=load1(n),p=placeOf(n),at=Math.max(p&&p.at||0,+n.openedAt||0),part=!!(at&&p&&p.i!=null&&p.N>2&&p.i<p.N-1),due=l.tapes+l.cards;
       const bits=[];if(l.tapes)bits.push(plur(l.tapes,'missed tape'));if(l.cards)bits.push(plur(l.cards,'card'));
       const why=due?bits.join(' and ')+' to review':n.kind==='app'?(at?'Study app, last opened '+ago(at):'Study app, not opened yet'):!at?'Not opened yet':part?'You are on page '+(p.i+1)+' of '+p.N:'Last opened '+ago(at);
       L.push({n,due,l,why,rank:due?0:n.kind==='app'?4:!at?1:part?2:3,at})}
     return L.sort((a,b)=>a.rank-b.rank||b.due-a.due||a.at-b.at||(a.n.title||'').localeCompare(b.n.title||''))}
-  function examSheet(e){let close=()=>{};const go=f=>()=>{close();f()};const L=e.s?plan(e.s):[],cs=e.s?dueCards(x=>x.subjectId===e.s):[],when=e.left===0?'Today':e.left===1?'Tomorrow':'In '+e.left+' days';
+  function examSheet(e){if(e.chk)return SC.check(e);let close=()=>{};const go=f=>()=>{close();f()};const L=e.s?plan(e.s):[],cs=e.s?dueCards(x=>x.subjectId===e.s):[],when=e.now?'This week':e.left===0?'Today':e.left===1?'Tomorrow':'In '+e.left+' days';
     const open=x=>x.l.tapes?openNote(x.n.id,{review:true}):x.l.cards?run(dueCards(n=>n.id===x.n.id),{title:x.n.title}):openNote(x.n.id);
     const list=h('div',{class:'sy-card'},...L.slice(0,40).map(x=>{const cv=h('div',{class:'cover mini',style:{width:'34px'}});coverInto(cv,x.n);return h('button',{class:'sy-row',type:'button',onclick:go(()=>open(x))},cv,h('span',{class:'sy-b'},h('b',null,x.n.title||'Untitled'),h('small',{class:x.due?'hot':null},x.why)))}),
-      L.length?null:h('p',{class:'sy-p'},e.s?'No note is tagged '+subjName(e.s)+' yet. On a note, tap ⋯, then Set subject, and it shows here.':'Give this exam a subject and Folio lists what to review for it. Tap Edit.'));
-    dialog({title:e.t,nofocus:true,body:h('div',{style:{display:'flex',flexDirection:'column',gap:'12px'}},h('p',{class:'sy-p',style:{fontSize:'14.5px'}},[when,dayText(e.d),subjName(e.s)].filter(Boolean).join(' · ')),
+      L.length?null:h('p',{class:'sy-p'},e.s?'No note is tagged '+subjName(e.s)+' yet. On a note, tap ⋯, then Set subject, and it shows here.':e.e?'It covers all your subjects. The exams before and after it show what to review for each one.':'Give this exam a subject and Folio lists what to review for it. Tap '+(e.it?'Change':'Edit')+'.'));
+    dialog({title:e.t,nofocus:true,body:h('div',{style:{display:'flex',flexDirection:'column',gap:'12px'}},h('p',{class:'sy-p',style:{fontSize:'14.5px'}},[when,spanText(e),subjName(e.s)].filter(Boolean).join(' · ')),e.note?h('p',{class:'sy-p',style:{fontSize:'14.5px',color:'var(--ink)',fontWeight:600}},e.note+'.'):null,
+        e.to?h('div',{class:'sy-2'},h('button',{class:'btn',type:'button',onclick:go(()=>{DB.put(e.k,Object.assign({},DB.get(e.k),{d:e.to}));SC.pair();redraw();toast('Exam moved to '+dayText(e.to)+'.')})},'Use '+dayText(e.to))):null,
         h('div',{class:'sy-2',style:{flexWrap:'wrap'}},cs.length?h('button',{class:'btn primary',type:'button',onclick:go(()=>run(cs,{title:e.t}))},ico('cards'),'Review '+plur(cs.length,'card')):null,h('button',{class:'btn',type:'button',onclick:go(()=>TM.start(e.s))},ico('timer'),'Start a focus block')),
         L.length?h('p',{class:'look-h',style:{margin:'4px 0 -2px'}},'Review in this order'):null,list,L.length>40?h('p',{class:'sy-p'},'And '+(L.length-40)+' more under this subject.'):null),
-      actions:[{label:'Edit',fn:()=>'edit'},{label:'Done',primary:true}],mount:c=>{close=()=>c(null)}}).then(r=>{if(r==='edit')examDialog(e)})}
-  X.examRow=()=>{const L=exams();if(!L.length)return null;const st=h('div',{class:'strip'});for(const e of L.slice(0,12)){const s=subj(e.s),n=e.s?dueIn(e.s):0;
-      st.append(h('button',{class:'ct ex',type:'button',style:{'--c':s?s.color:null},'aria-label':e.t+', '+(e.left?plur(e.left,'day')+' left':'today'),onclick:()=>examSheet(e)},leftEl(e.left),h('span',{class:'ct-b'},h('span',{class:'ct-t'},e.t),h('span',{class:'ct-s'},[dayText(e.d),n?n+' to review':s?s.name:null].filter(Boolean).join(' · ')))))}
+      actions:[{label:e.it?'Change':'Edit',fn:()=>'edit'},{label:'Done',primary:true}],mount:c=>{close=()=>c(null)}}).then(r=>{if(r==='edit')e.it?SC.change(e):examDialog(e)})}
+  X.examRow=()=>{SC.maybe();const L=exams();if(!L.length)return null;const st=h('div',{class:'strip'});/* a whole term of exams stays on the Study page */for(const e of L.slice(0,SC.link()?6:12)){const s=subj(e.s),n=e.s?dueIn(e.s):0;
+      st.append(h('button',{class:'ct ex'+(e.chk?' chk':''),type:'button',style:{'--c':s?s.color:null},'aria-label':e.t+', '+(e.chk?'check this one':e.now?'now':e.left?plur(e.left,'day')+' left':'today'),onclick:()=>examSheet(e)},leftOf(e),h('span',{class:'ct-b'},h('span',{class:'ct-t'},e.t),h('span',{class:'ct-s'},e.chk?(e.it.w==='gone'?'Off the schedule: check':e.it.w+': check'):e.to?e.note:[e.e?'To '+dayText(e.e):dayText(e.d),e.it&&e.it.was!=null&&e.note?'moved':null,n?n+' to review':s&&!e.it?s.name:null].filter(Boolean).join(' · ')))))}
     return h('section',{'aria-label':'Exams'},secHead('Exams',h('button',{class:'btn sm ghost',type:'button',onclick:()=>setView({kind:'study'})},'See all')),st)};
+
+  /* ---------- exams that follow the class schedule sheet ----------
+     In the folio-study document: 'sheet' = what the last reading gave (SHR.merge), 'm:<subject on the sheet>' = the Folio subject you picked for it,
+     'link' = the sheet (Folio in Claude: private to you). Offline Folio keeps the link in this device's own settings only, so it is in no backup.
+     Exams you type in yourself (e:) are never changed or deleted by a reading. It only happens in the library, never while you write. */
+  const SC=(()=>{const LOCAL=!!(window.__FO&&window.__FO.store),Y={},SRV='Google Sheets',WAIT=15*60000,ASK=['approval_required','not_in_manifest','consent_required'];let busy=null,tried=0,armed=0,all=false;
+    const link=()=>(LOCAL&&pref('sheet',null))||DB.get('link')||null,st=()=>pref('sheetst',null)||{},setSt=o=>setPref('sheetst',o),snap=()=>DB.get('sheet')||{n:0,items:[],gone:[],tba:[]};
+    const save=s=>{if(JSON.stringify(s)!==JSON.stringify(snap()))DB.put('sheet',s)},edit=f=>{const s=JSON.parse(JSON.stringify(snap()));f(s);save(s)};Y.link=link;
+    /* the sheet's subject -> yours: your pick, or the one subject whose name says the same */
+    const FAM={PD1:/^p\.?\s?d\b|patient.{0,3}doctor|physical diag/i,FCM:/^fcm\b|(family|community).*medicine/i},low=t=>String(t||'').trim().toLowerCase();
+    const auto=s=>{const A=[...S.subjects.values()],one=L=>L.length===1?L[0].id:null,f=FAM[s]||(SHR.SUBJECTS.find(x=>x[0]===s)||[])[1],first=n=>(SHR.SUBJECTS.find(x=>x[1].test(n))||[])[0];return one(A.filter(x=>low(x.name)===low(s)))||(f?one(A.filter(x=>f.test(x.name)&&(FAM[s]||first(x.name)===s))):null)||(s==='Biochem Lab'?auto('Biochemistry'):null)};
+    const sidOf=s=>{const m=DB.get('m:'+s);return m?(m.s!=='-'&&S.subjects.has(m.s)?m.s:null):auto(s)};
+    const name=it=>it.t?it.s+' '+it.t:it.s+(/exam/i.test(it.s)?'':' exam'),d2=n=>dayText(isoOf(n)),why=it=>it.w==='gone'?'No longer on your class schedule. It was '+d2(it.d)+'.':it.w==='Rescheduled'||it.w==='Postponed'||it.w==='Moved'?it.w+' on your class schedule, with no new date yet. It was '+d2(it.d)+'.':'“'+it.w+'” on your class schedule. It was '+d2(it.d)+'.';
+    const about=it=>it.w==='pink'?'Pink on the sheet, so maybe an exam':it.w?it.w:it.was!=null&&RV.day()-it.at<=7?'Moved from '+d2(it.was):it.u?'Not seen in the last reading':'';
+    /* a hand-typed exam and one on the sheet are the same when the day and the subject are the same; from then on they stay together, also when the sheet moves */
+    Y.pair=()=>{if(!DB.get('sheet'))return;const H=mine();edit(s=>{const L=[...s.items,...s.gone];for(const it of L)if(it.p&&!DB.get(it.p))delete it.p;const used=new Set(L.map(i=>i.p).filter(Boolean));
+      for(const e of H)if(!used.has(e.k)){const d=dayOf(e.d),C=s.items.filter(i=>!i.p&&!i.e&&i.d===d&&(e.s?sidOf(i.s)===e.s:SHR.SUBJECTS.some(x=>x[0]===i.s&&x[1].test(e.t))));C.sort((a,b)=>(low(name(b)).includes(low(e.t))?1:0)-(low(name(a)).includes(low(e.t))?1:0));if(C[0]){C[0].p=e.k;used.add(e.k)}}})};
+    /* your own exams and the sheet's, in one list by day */
+    Y.rows=H=>{const s=DB.get('sheet');if(!s)return H;const n=RV.day(),out=H.map(e=>Object.assign({},e));
+      for(const it of s.items){if((it.e||it.d)<n)continue;const h1=it.p&&out.find(e=>e.k===it.p);if(h1){if(isoOf(it.d)!==h1.d){h1.note='Your class schedule says '+d2(it.d);h1.to=isoOf(it.d)}continue}if(it.x)continue;out.push({k:'x:'+it.i,it,s:sidOf(it.s),t:name(it),d:isoOf(it.d),e:it.e?isoOf(it.e):null,left:Math.max(0,it.d-n),now:it.d<n,note:about(it)})}
+      for(const it of s.gone){const h1=it.p&&out.find(e=>e.k===it.p);if(h1){h1.note=it.w==='gone'?'No longer on your class schedule':it.w+' on your class schedule';continue}if(it.x)continue;out.push({k:'x:'+it.i,it,chk:why(it),s:sidOf(it.s),t:name(it),d:isoOf(it.d),left:it.d-n})}
+      /* what needs your decision comes first */return out.sort((a,b)=>(b.chk?1:0)-(a.chk?1:0)||a.left-b.left||a.t.localeCompare(b.t))};
+    const flag=(it,on)=>edit(s=>{for(const x of [...s.items,...s.gone])if(x.i===it.i){if(on)x.x=+on;else delete x.x}});
+    const hide=(it,msg)=>{flag(it,true);redraw();const t=toast(h('span',null,msg+' ',h('button',{class:'btn sm',style:{marginLeft:'6px'},onclick:()=>{flag(it,false);t.remove();redraw()}},'Undo')),null,5000)};
+
+    /* ---------- reading ---------- */
+    const months=()=>{const m=SHR.monthOf(RV.day());return x=>x!=null&&x>=m&&x<=m+6};
+    async function viaClaude(id){const mcp=await Promise.resolve(window.claude&&window.claude.use('mcp')).catch(()=>null);if(!mcp)throw{code:'none'};const opt={cache:{refresh:true}},of=r=>{const d=r&&r.payload,s=d&&d.content&&d.content.sheets||d&&d.sheets;if(!Array.isArray(s))throw{code:'shape'};return s};
+      const T=of(await mcp.callTool(SRV,'get_spreadsheet',{spreadsheetId:id,fields:['sheets.properties.title']},opt)).map(s=>String(s.properties&&s.properties.title||'')).filter(t=>months()(SHR.tabMonth(t))).sort((a,b)=>SHR.tabMonth(a)-SHR.tabMonth(b));if(!T.length)throw{code:'shape'};const out=[];
+      for(const t of T)out.push(...of(await mcp.callTool(SRV,'get_spreadsheet',{spreadsheetId:id,ranges:["'"+t.replace(/'/g,"''")+"'!B1:K190"],includeGridData:true,fields:['sheets.properties.title','sheets.merges','sheets.data.startRow','sheets.data.startColumn','sheets.data.rowData.values.formattedValue','sheets.data.rowData.values.effectiveFormat.backgroundColor.green']},opt)));return out}
+    async function get(u,kind){const c=new AbortController(),t=setTimeout(()=>c.abort(),25000);try{const r=await fetch(u,{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:c.signal});if(!r.ok)throw{code:r.status===429?'busy':'closed'};return await r[kind]()}catch(e){throw e&&e.code&&typeof e.code==='string'?e:{code:navigator.onLine===false?'offline':'closed'}}finally{clearTimeout(t)}}
+    /* with the link alone, no sign-in: first its Excel copy (words, colors, every month in one go), then month by month */
+    async function viaLink(id){const base='https://docs.google.com/spreadsheets/d/'+encodeURIComponent(id),xl=async()=>SHR.fromXlsx(await get(base+'/export?format=xlsx','blob'),months());
+      const vals=async()=>{const m=SHR.monthOf(RV.day()),out=[];for(let k=0;k<=6;k++){const t=SHR.titleOf(m+k),s=SHR.fromValues(await get(base+'/gviz/tq?tqx=out:json&headers=0&range=B1:K190&sheet='+encodeURIComponent(t),'text'),t);if(s)out.push(s);else if(k)break}if(!out.length)throw{code:'shape'};return out};
+      const W=st().way==='v'?[vals,xl]:[xl,vals];let e1=null;for(const f of W)try{const r=await f();Y.way=f===vals?'v':'x';return r}catch(e){if(e&&e.code==='offline')throw e;if(!e1||e1.code==='closed')e1=e&&e.code?e:{code:'shape'};if(e&&!e.code)console.warn('schedule',e)}throw e1}
+    function read(o={}){if(busy)return busy;const L=link();if(!L&&!o.file)return Promise.resolve(false);tried=Date.now();return busy=(async()=>{const was=st();let ok=false;try{await DB.load();const tabs=o.file?await SHR.fromXlsx(o.file,months()):LOCAL?await viaLink(L.id):await viaClaude(L.id),n=RV.day(),got=SHR.exams(tabs,n);got.plain=LOCAL&&!o.file&&Y.way==='v';
+          if(![...got.days].some(d=>d>=n))throw{code:'shape'};if(!link()&&!o.file)return false;const s=SHR.merge(DB.get('sheet'),got,n,o.force);if(s.odd)throw{code:'odd',n:s.odd};save(s);Y.pair();DB.push();setSt({at:Date.now(),way:o.file?was.way:Y.way,file:o.file?1:undefined});ok=true}
+        catch(e){const c=e&&e.code||'other';if(c==='other')console.warn('schedule',e);setSt(Object.assign({},was,{err:c,n:e&&e.n}))}finally{busy=null}redraw();return ok})()}
+    Y.read=read;
+    /* when the library shows: once each time Folio opens, then at most every 15 minutes. Never over a note, an app or a dialog */
+    Y.maybe=()=>{if(armed||busy||!link()||!S.loaded)return;const e=st().err;if(ASK.includes(e))return;if(Date.now()-tried<(e?120000:WAIT))return;armed=setTimeout(()=>{armed=0;if(document.hidden||S.route.name!=='lib'||document.querySelector('.scrim')||busy||!link())return;if(LOCAL&&navigator.onLine===false){const w=st();if(w.err!=='offline'){setSt(Object.assign({},w,{err:'offline'}));redraw()}return}read()},1400)};
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')Y.maybe()});addEventListener('online',()=>{if(st().err==='offline')tried=0;Y.maybe()});
+
+    /* ---------- on the page ---------- */
+    const when=t=>{const x=new Date(t),o=RV.day()-RV.day(t);return(o<=0?'today, ':o===1?'yesterday, ':x.toLocaleDateString(undefined,{month:'short',day:'numeric'})+', ')+x.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})};
+    const ERR={offline:'No internet just now.',busy:'Google asked Folio to wait a little.',closed:'Google didn’t let Folio read the sheet. Check that anyone with the link can view it.',shape:'The sheet has another layout now, so Folio kept the last dates.',notxlsx:'That file isn’t an Excel copy of the sheet.',none:'The sheet can’t be read in this view of Folio.',needs_reauth:'Google Sheets needs a new sign-in, in Claude’s settings.',server_not_connected:'Google Sheets isn’t connected, in Claude’s settings.',selection_required:'Choose which Google Sheets to use when Claude asks.',approval_required:'Folio needs your OK to read Google Sheets.',not_in_manifest:'Folio needs your OK to read Google Sheets.',consent_required:'Folio needs your OK to read Google Sheets.',blocked_by_policy:'Google Sheets isn’t allowed for this page.',tool_error:'Google Sheets couldn’t open this sheet.'};
+    const errOf=s=>s.err?s.err==='odd'?plur(s.n||0,'exam')+' went missing from the sheet at once, so Folio kept the last dates.':ERR[s.err]||'The sheet didn’t answer.':'';
+    const line=()=>{const s=st();return busy?'Reading the sheet…':(s.at?(s.file?'From a copy added ':'Read ')+when(s.at)+'.':'Not read yet.')+(s.err?' '+errOf(s):'')};
+    Y.foot=()=>{const K=DB.get('sheet'),L=link()||K&&st().file,s=st(),old=s.at&&Date.now()-s.at>5*864e5;return h('button',{class:'sy-row sc-f',type:'button',onclick:()=>L?panel():ask()},h('span',{class:'sy-g2'},ico('link')),h('span',{class:'sy-b'},h('b',null,L||K?'Following your class schedule':'Follow my class schedule'),h('small',{class:L&&(s.err&&s.err!=='offline'||old)?'hot':null},L?line():K?'These dates came with a backup. Paste the sheet’s link to keep them up to date here.':'Exam dates come from your schedule sheet, and move when it does.')),ico('caret'))};
+    Y.tba=()=>{const T=(DB.get('sheet')||{}).tba||[];return T.length?h('p',{class:'sy-p sc-t'},'No date on the sheet yet: '+T.map(name).join('; ')+'.'):null};
+    Y.more=n=>{if(all||n<=top())return null;return h('button',{class:'sy-row sc-m',type:'button',onclick:()=>{all=true;redraw()}},'Show all '+n+' exams')};Y.cut=L=>all?L:L.slice(0,top());const top=()=>innerWidth<700?6:10;
+    const put=id=>{if(LOCAL)setPref('sheet',{id});else DB.put('link',{id})};
+    /* paste the link, once */
+    async function ask(pre){const inp=h('input',{class:'input',id:'sc-link',type:'url',inputmode:'url',autocomplete:'off',placeholder:'https://docs.google.com/spreadsheets/…'}),msg=h('p',{class:'sy-p',role:'status',style:{color:'var(--danger)',minHeight:'18px'}});
+      const r=await dialog({title:'Follow my class schedule',nofocus:COARSE,body:h('div',{style:{display:'flex',flexDirection:'column',gap:'12px'}},h('p',{class:'sy-p',style:{fontSize:'14.5px'}},'Folio reads the exams from your schedule sheet in Google Sheets. It never changes the sheet.'),h('label',{class:'f'},'Link to the sheet',inp),h('p',{class:'sy-p'},LOCAL?'In Google Sheets, open Share, then Copy link. The link stays on this device and isn’t in your backups.':'In Google Sheets, open Share, then Copy link. Only you can see the link here. Claude asks once if Folio may read Google Sheets.'),msg),
+        actions:[LOCAL?{label:'Use a file',fn:()=>'file'}:null,{label:'Cancel'},{label:'Follow',primary:true,fn:()=>{const id=SHR.idOf(inp.value);if(!id){msg.textContent=/\/d\/e\//.test(inp.value)?'This is a published copy. Use the link from Share instead.':'Paste the whole link of the Google Sheet.';return false}return{id}}}].filter(Boolean)});
+      if(!r)return;if(r==='file')return fromFile();put(r.id);setSt({});go()}
+    async function go(o){const t=toast('Reading your class schedule…',null,60000);redraw();const ok=await read(o);t.remove();const n=Y.rows([]).filter(e=>!e.chk).length;if(ok)toast(plur(n,'exam')+' ahead on your class schedule.');else toast(errOf(st())||'The sheet didn’t answer.','err',7000);return ok}
+    async function fromFile(){const f=(await pickFiles('.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',false))[0];if(f)await go({file:f})}
+    async function panel(){const s=snap(),row=(...k)=>h('div',{class:'sc-s'},...k),subs=[...new Set(s.items.filter(i=>!i.e).map(i=>i.s))].sort(),hid=[...s.items,...s.gone].filter(i=>i.x===1&&(i.e||i.d)>=RV.day());let close=()=>{};const stt=h('p',{class:'sy-p',role:'status',style:{fontSize:'14.5px'}},line()),L=link(),x=st();
+      const chk=h('button',{class:'btn',type:'button',onclick:async()=>{chk.disabled=true;stt.textContent='Reading the sheet…';await read();if(st().err==='odd'){close();panel();return}stt.textContent=line();chk.disabled=false}},ico('refresh'),'Check now');
+      const r=await dialog({title:'Class schedule',nofocus:true,wide:true,body:h('div',{style:{display:'flex',flexDirection:'column',gap:'14px'}},stt,
+          h('div',{class:'sy-2 sc-w'},L?chk:null,L&&x.err==='odd'?h('button',{class:'btn',type:'button',onclick:()=>{close();go({force:true})}},'Use the sheet as it is now'):null,L&&navigator.clipboard?h('button',{class:'btn',type:'button',onclick:async()=>{try{await navigator.clipboard.writeText('https://docs.google.com/spreadsheets/d/'+L.id+'/edit');toast('Link copied. Paste it in Folio on your other device.')}catch(e){toast('Copy is blocked here.')}}},ico('copy'),'Copy link'):null,LOCAL?h('button',{class:'btn',type:'button',onclick:()=>{close();fromFile()}},ico('doc'),'Use a file'):null),
+          subs.length?h('div',null,h('p',{class:'look-h',style:{margin:'0 0 6px'}},'Which of your subjects each one is'),...subs.map(n=>{const sel=h('select',{class:'input','aria-label':n+' in Folio',onchange:()=>{DB.put('m:'+n,{s:sel.value||'-'});Y.pair();redraw()}},subjectOptions(sidOf(n)));return row(h('span',null,n),sel)})):null,
+          hid.length?h('div',null,h('p',{class:'look-h',style:{margin:'0 0 6px'}},'Hidden exams'),...hid.map(i=>{const el=row(h('span',null,name(i)+', '+d2(i.d)),h('button',{class:'btn sm',type:'button',onclick:()=>{flag(i,false);el.remove();redraw()}},'Show again'));return el})):null,
+          h('p',{class:'sy-p'},'Folio checks the sheet when you open it, then at most every 15 minutes while you are in your notes list. Exams you add yourself stay as you typed them.')),
+        actions:[{label:'Stop following',danger:true,fn:()=>'stop'},{label:'Done',primary:true}],mount:c=>{close=()=>c(null)}});
+      if(r!=='stop')return;const keep=[DB.get('link'),DB.get('sheet'),pref('sheet',null),st()];DB.put('link',0);DB.put('sheet',0);setPref('sheet',null);setSt({});redraw();const t=toast(h('span',null,'Folio no longer follows the sheet. ',h('button',{class:'btn sm',style:{marginLeft:'6px'},onclick:()=>{if(keep[0])DB.put('link',keep[0]);if(keep[1])DB.put('sheet',keep[1]);setPref('sheet',keep[2]);setSt(keep[3]);t.remove();redraw()}},'Undo')),null,6000)}
+    Y.panel=panel;Y.ask=ask;
+    /* an exam from the sheet: its subject, or hide it */
+    Y.change=async e=>{const it=e.it,sel=h('select',{class:'input',id:'sc-subj'},subjectOptions(e.s)),week=!!it.e;const r=await dialog({title:e.t,nofocus:true,body:h('div',{style:{display:'flex',flexDirection:'column',gap:'12px'}},h('p',{class:'sy-p',style:{fontSize:'14.5px'}},'This date comes from your class schedule, so it moves when the sheet does.'),week?null:h('label',{class:'f'},'Subject for every '+it.s+' exam',sel)),
+        actions:[{label:'Hide this exam',danger:true,fn:()=>'hide'},{label:'Cancel'},{label:'Save',primary:true,fn:()=>'save'}]});if(r==='hide')hide(it,'Exam hidden.');else if(r==='save'&&!week&&(sel.value||null)!==e.s){DB.put('m:'+it.s,{s:sel.value||'-'});Y.pair();redraw()}};
+    /* one that left the sheet, or that the sheet calls off: yours to decide */
+    Y.check=async e=>{const r=await dialog({title:e.t,nofocus:true,body:h('div',{style:{display:'flex',flexDirection:'column',gap:'10px'}},h('p',{class:'sy-p',style:{fontSize:'14.5px'}},e.chk),h('p',{class:'sy-p',style:{fontSize:'14.5px'}},'Folio isn’t counting down to it. Ask your class if you aren’t sure. If it comes back on the sheet, it shows again by itself.')),actions:[{label:'Take it off my list',fn:()=>'off'},{label:'Add it with a date',fn:()=>'own'},{label:'Close',primary:true}]});
+      if(r==='off')hide(e.it,'Taken off your list.');else if(r==='own'&&await examDialog(null,{t:e.t,s:e.s,d:e.left>=0?e.d:''})){flag(e.it,2);redraw()}};
+    return Y})();
+  X.sched=SC;
 
   /* ---------- flashcards ----------
      value: {n: note, p: page id, i: page number, h: heading, f: front, b: back, c: made at, r: [step, due day, times missed]}.
@@ -5996,9 +6168,9 @@ const ST=(()=>{const DB=syncDoc('study','folio-study'),FC=syncDoc('cards','folio
     box.append(sel,seg,h('button',{class:'btn primary',type:'button',style:{height:'44px'},onclick:()=>TM.start(sel.value||null,c.len)},ico('timer'),'Start'),h('div',{style:{display:'flex',alignItems:'center',justifyContent:'space-between',gap:'10px'}},nt,h('label',{class:'sws',style:{minHeight:'28px',fontSize:'13.5px'}},'Sound',h('input',{type:'checkbox',role:'switch',checked:c.snd||null,onchange:e=>sv({snd:e.target.checked})}))));return box}
 
   /* ---------- the Study page ---------- */
-  X.page=()=>{const main=h('main',{class:'main'});main.append(h('div',{class:'topbar sy-top'},h('button',{class:'ib fab-side','aria-label':'Open sidebar',onclick:()=>$('#side').classList.add('open')},ico('menu')),h('div',{class:'tb-title',style:{minWidth:0,display:'flex',flexDirection:'column',gap:'2px'}},h('nav',{class:'crumbs','aria-label':'Where you are'},h('a',{role:'button',tabindex:'0',onclick:()=>setView({kind:'all'}),onkeydown:e=>{if(e.key==='Enter')setView({kind:'all'})}},ico('caret'),'All notes')),h('h1',null,'Study')),h('button',{class:'btn primary',type:'button',onclick:()=>examDialog()},ico('plus'),'Exam')));
+  X.page=()=>{SC.maybe();const main=h('main',{class:'main'});main.append(h('div',{class:'topbar sy-top'},h('button',{class:'ib fab-side','aria-label':'Open sidebar',onclick:()=>$('#side').classList.add('open')},ico('menu')),h('div',{class:'tb-title',style:{minWidth:0,display:'flex',flexDirection:'column',gap:'2px'}},h('nav',{class:'crumbs','aria-label':'Where you are'},h('a',{role:'button',tabindex:'0',onclick:()=>setView({kind:'all'}),onkeydown:e=>{if(e.key==='Enter')setView({kind:'all'})}},ico('caret'),'All notes')),h('h1',null,'Study')),h('button',{class:'btn primary',type:'button',onclick:()=>examDialog()},ico('plus'),'Exam')));
     const sh=h('div',{class:'shelf'}),g=h('div',{class:'sy'});sh.append(g);main.append(sh);if(!S.loaded){g.append(h('p',{class:'sy-p'},'Opening…'));return main}
-    const E=exams();g.append(h('section',{'aria-label':'Exams'},secHead('Exams'),h('div',{class:'sy-card'},...(E.length?E.map(e=>{const s=subj(e.s),n=e.s?dueIn(e.s):0;return h('button',{class:'sy-row',type:'button',onclick:()=>examSheet(e)},leftEl(e.left),h('span',{class:'sy-b'},h('b',null,e.t),h('small',null,[dayText(e.d),s&&s.name].filter(Boolean).join(' · ')),e.s?h('small',{class:n?'hot':null},n?n+' to review':'See what to review'):null),s?h('span',{class:'dot',style:{'--c':s.color}}):null)}):[h('p',{class:'sy-p'},'Tap + Exam to add one. Folio counts the days and lists what to review first for that subject.')]))));
+    const E=exams();g.append(h('section',{'aria-label':'Exams'},secHead('Exams'),h('div',{class:'sy-card'},...(E.length?SC.cut(E).map(e=>{const s=subj(e.s),n=e.s?dueIn(e.s):0;return h('button',{class:'sy-row',type:'button',onclick:()=>examSheet(e)},leftOf(e),h('span',{class:'sy-b'},h('b',null,e.t),h('small',null,e.chk||[spanText(e),s&&s.name,!e.it&&SC.link()?'Added by you':null].filter(Boolean).join(' · ')),e.note?h('small',{class:'hot'},e.note):null,e.chk?h('small',{class:'hot'},'Tap to decide'):e.s?h('small',{class:n?'hot':null},n?n+' to review':'See what to review'):null),s?h('span',{class:'dot',style:{'--c':s.color}}):null)}):[h('p',{class:'sy-p'},'Tap + Exam to add one. Folio counts the days and lists what to review first for that subject.')]),SC.more(E.length),SC.tba(),SC.foot())));
     g.append(h('section',{'aria-label':'Focus timer'},secHead('Focus timer'),timerCard(),h('div',{style:{height:'12px'}}),hours()));
     const C=liveCards(),by=new Map();for(const x of C){const o=by.get(x[1].n)||{n:0,d:0,nx:0};o.n++;if(isDue(x))o.d++;else if(x[1].r[0]!==9)o.nx=o.nx?Math.min(o.nx,x[1].r[1]):x[1].r[1];by.set(x[1].n,o)}const due=C.filter(isDue).length,R=RV.list();
     const L=[...by].map(([id,o])=>({n:S.notes.get(id),o})).sort((a,b)=>b.o.d-a.o.d||(a.n.title||'').localeCompare(b.n.title||''));
@@ -6083,7 +6255,7 @@ function guideDialog(){const rdg=S.route.name==='editor'||S.route.name==='text',
     ['read','Read without the tools','Tap the open book at the top. Tap the right or left side to turn the page, the middle to show or hide the buttons, and Done to leave. Nothing on the page can change.',rdg?()=>RD.enter():null],
     ['tape','Cover answers and quiz yourself','Pick Tape and drag over the answers. Tap a tape to peek, or tap Quiz to go through them all.',T('tape')],
     ['refresh','Go over what you missed','Tapes you miss come back after 1, 3, 7 and 14 days, under Review today on All notes.'],
-    ['cap','Count down to an exam','Open Study in the sidebar and tap + Exam. Give it a subject, and Folio lists what to review first.',lib?()=>setView({kind:'study'}):null],
+    ['cap','Count down to an exam','Open Study in the sidebar and tap + Exam, or follow your class schedule sheet so the dates move by themselves. Folio lists what to review first.',lib?()=>setView({kind:'study'}):null],
     ['cards','Turn highlights into flashcards','Tap ⋯ in a note, then Flashcards. Cards come back after 1, 3, 7 and 14 days, under Review today.',ed?()=>ST.make(ed.state.note,ed.state.order.map(id=>ed.state.pages.get(id))):null],
     ['timer','Study in blocks and see your hours','Focus timer is on the Study page. If the screen locks, the time still counts, but the sound waits until you are back.',lib?()=>setView({kind:'study'}):null],
     ['side','See two notes side by side','Tap ⋯ in a note, then Side by side. It needs an iPad or a computer.',SP.can()?M('side'):null],
